@@ -1,0 +1,69 @@
+# Dory
+
+**Save less passively. Understand, retrieve, and act on what matters.**
+
+Dory turns the Instagram and X posts you deliberately share into a
+private, searchable knowledge base. Share a post to Dory (or paste its
+URL) and it extracts a summary, category, tags, deadlines, and official
+links, keeps the original source, and helps you find and act on it later.
+
+> **Status:** planning / pre-MVP. No application code yet.
+
+## What it does
+
+1. **Capture** — share a post or Reel to Dory's Instagram account, or paste an Instagram/X URL on the website.
+2. **Extract** — pulls the text and links it is allowed to access; never pretends to have seen content it could not reach.
+3. **Structure** — title, summary, key points, category, tags, entities.
+4. **Detect actions** — deadlines and event dates, with the source wording as evidence. Nothing is scheduled without your confirmation.
+5. **Retrieve** — browse, filter, and search your own library.
+6. **Recommend** — related items from your own library, with a plain-language reason.
+
+## Documents
+
+| File | Purpose |
+|---|---|
+| [prd.md](prd.md) | Product requirements: scope, functional requirements, data model, architecture, risks |
+| [tasks.md](tasks.md) | Phased task plan split between Krishna and Siddharth |
+
+## Planned stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js, React, TypeScript |
+| Backend API | Python, FastAPI, Pydantic |
+| Database | PostgreSQL (full-text search; pgvector later) |
+| Jobs | Redis + Arq |
+| AI | LLM API with structured output |
+| Calendar | Google Calendar API, ICS export |
+
+## Planned repository layout
+
+```text
+web/        Next.js frontend
+api/        FastAPI backend (routes, adapters, models, migrations)
+worker/     Background jobs (extraction pipeline)
+eval/       Golden dataset and extraction evaluation
+docs/       Spikes, decisions, contracts
+```
+
+## Getting started (once Phase 0 scaffold lands)
+
+```bash
+git clone https://github.com/krishnavallabha/Dory.git
+cd Dory
+cp .env.example .env      # fill in local values
+docker compose up
+```
+
+## Team
+
+| Person | Track |
+|---|---|
+| Krishna | Pipeline & Intelligence — adapters, ingestion, LLM extraction, dates, search, recommendations |
+| Siddharth | Platform & Experience — infrastructure, auth, data model, frontend, calendar, privacy, deployment |
+
+## Contributing
+
+- Branch per task: `<phase>-<task-id>-short-name` (e.g. `p1-k1-ingestion-api`).
+- Open a pull request into `main`; the other person reviews it.
+- CI (lint, type-check, tests) must pass before merging.
