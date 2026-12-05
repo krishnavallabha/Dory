@@ -2,7 +2,7 @@
 
 Date: 4 December 2026. Status: draft, waiting for approval.
 
-This is a single-user assistant, built by Krishna and Siddharth. `tasks.md`
+This is a single-user assistant, built by A and B. `tasks.md`
 follows this design. `prd.md` still describes the earlier multi-user product.
 
 Items marked **(my call)** were proposed by the assistant and not yet confirmed.
@@ -76,8 +76,8 @@ the owner can mark a video done in Telegram.
 `job`, `hackathon`, `movie`, `video`, `other`, researches, stores, schedules
 reminders and the briefing.
 
-**Model router.** Ordered, editable provider list: Groq, a second free API, then
-Ollama. Moves to the next on rate limit or failure. If all fail, the item waits
+**Model router.** Ordered, editable provider list: Groq, then a second free API.
+Moves to the next on rate limit or failure. If all fail, the item waits
 and is retried. Output is validated against a schema.
 
 **Research** (jobs and hackathons only). Web search plus page fetch. Every date
