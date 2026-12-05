@@ -36,7 +36,7 @@ equal in every stage.
 
 **Goal:** save a reel or link and find it again on the right shelf.
 
-- [ ] **1.1 · Project setup** (B, 2) — Git repo, Python + FastAPI backend, Next.js website, `.env.example`, `.gitignore`.
+- [x] **1.1 · Project setup** (B, 2) — Git repo, Python + FastAPI backend, Next.js website, `.env.example`, `.gitignore`.
   *Done when:* backend and website both start on the laptop, and `.env` and the database are ignored by Git.
 - [ ] **1.2 · Storage** (B, 2) — SQLite with full-text search; schema for items and sources.
   *Done when:* an item can be stored and found by a word in its caption.
