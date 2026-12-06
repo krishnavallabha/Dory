@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Save to Dory</title>
+<style>
+  body { font: 15px system-ui, sans-serif; max-width: 460px; margin: 40px auto; padding: 0 16px; }
+  input { width: 100%; padding: 8px; margin: 8px 0; font: inherit; }
+  button { padding: 8px 16px; font: inherit; }
+  #msg { margin-left: 12px; color: #1a7f4b; }
+</style>
+<h1>Save to Dory</h1>
+<p>Paste the <code>CAPTURE_TOKEN</code> from your Dory <code>.env</code> file. It is kept only in this browser.</p>
+<label for="token">Capture token</label>
+<input id="token" type="password" autocomplete="off">
+<button id="save" type="button">Save</button><span id="msg" role="status"></span>
+<script src="options.js"></script>
