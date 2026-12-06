@@ -83,7 +83,8 @@ def main():
                 except Exception:
                     # One bad message must not block the ones after it.
                     log.exception("could not handle update %s", update.get("update_id"))
-                    reply = None
+                    # Tell the owner, so a failed save (e.g. database locked) is not silently lost.
+                    reply = (owner, "Couldn't save that. Please send it again.")
                 offset = update["update_id"] + 1
                 if reply:
                     try:
