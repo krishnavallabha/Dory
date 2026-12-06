@@ -83,7 +83,7 @@ and is retried. Output is validated against a schema.
 **Research** (jobs and hackathons only). Web search plus page fetch. Every date
 and link keeps its source. Unknown stays empty.
 
-**Storage** **(my call)**: SQLite with full-text search, and an in-process
+**Storage** **(my call)**: SQLite with search, and an in-process
 scheduler. Simpler for one person than the PRD's PostgreSQL and Redis, and
 easier for others to run.
 
