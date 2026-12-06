@@ -30,7 +30,9 @@ def run_once(conn, client=None):
             item_type = sort_item(item, client)
         except AllProvidersFailed as error:
             delay = retry_delay(item["attempts"])
-            log.warning("item %s waits %ss: %s", item["id"], delay, error)
+            log.warning(
+                "item %s failed %s times, waits %ss: %s", item["id"], item["attempts"] + 1, delay, error
+            )
             db.retry_later(conn, item["id"], delay)
             continue
         db.set_type(conn, item["id"], item_type)
