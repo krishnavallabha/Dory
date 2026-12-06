@@ -89,3 +89,19 @@ def test_search_matches_part_of_a_word(conn, text):
 def test_search_needs_every_word_as_written(conn, text):
     db.save_item(conn, URL, "extension", "AI Internship, 100% remote")
     assert db.list_items(conn, q=text) == []
+
+
+def test_set_type_on_missing_item_raises(conn):
+    with pytest.raises(LookupError):
+        db.set_type(conn, 999, "job")
+
+
+def test_uses_wal_and_busy_timeout(conn):
+    assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    assert conn.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+
+
+def test_instagram_dm_source_allowed(conn):
+    item_id, _ = db.save_item(conn, URL, "instagram_dm")
+    assert db.get_item(conn, item_id)["sources"][0]["kind"] == "instagram_dm"

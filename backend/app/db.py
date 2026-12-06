@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE TABLE IF NOT EXISTS sources (
   id          INTEGER PRIMARY KEY,
   item_id     INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-  kind        TEXT NOT NULL CHECK (kind IN ('extension','telegram')),
+  kind        TEXT NOT NULL CHECK (kind IN ('extension','telegram','instagram_dm')),
   caption     TEXT NOT NULL DEFAULT '',
   creator     TEXT NOT NULL DEFAULT '',
   received_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -33,12 +33,22 @@ def fold(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
 
+SCHEMA_VERSION = 1
+
+
 def connect(path):
-    conn = sqlite3.connect(path)
+    # One connection per thread or task: do not share a connection between threads.
+    # WAL lets the API and the worker work at the same time; the timeout makes a
+    # writer wait for the other instead of failing with "database is locked".
+    conn = sqlite3.connect(path, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.create_function("fold", 1, fold, deterministic=True)
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
+    # Bump SCHEMA_VERSION and add a migration step here when a table must change.
+    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return conn
 
 
@@ -104,7 +114,11 @@ def set_type(conn, item_id, type):
     if type not in TYPES:
         raise ValueError(f"unknown type: {type}")
     with conn:
-        conn.execute("UPDATE items SET type = ?, status = 'done' WHERE id = ?", (type, item_id))
+        cursor = conn.execute(
+            "UPDATE items SET type = ?, status = 'done' WHERE id = ?", (type, item_id)
+        )
+    if cursor.rowcount == 0:
+        raise LookupError(f"no item with id {item_id}")
 
 
 def retry_later(conn, item_id, seconds):
