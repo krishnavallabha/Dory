@@ -40,7 +40,7 @@ equal in every stage.
   *Done when:* backend and website both start on the laptop, and `.env` and the database are ignored by Git.
 - [x] **1.2 · Storage** (B, 2) — SQLite with search; schema for items and sources.
   *Done when:* an item can be stored and found by a word in its caption.
-- [ ] **1.3 · Capture API** (A, 3) — Receives links from the extension with a secret token, removes duplicates by URL, queues the work.
+- [x] **1.3 · Capture API** (A, 3) — Receives links from the extension with a secret token, removes duplicates by URL, queues the work.
   *Done when:* a wrong token is rejected and the same URL sent twice makes one item.
 - [ ] **1.4 · Browser extension, save button** (B, 3) — Chrome, Instagram web. Reads link, caption and creator of the reel on screen.
   *Done when:* pressing save on a reel creates an item. It never scrolls or clicks.
