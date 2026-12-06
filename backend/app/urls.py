@@ -13,7 +13,7 @@ def clean_url(raw):
     """
     parts = urlsplit(raw.strip())
     scheme = parts.scheme.lower()
-    host = parts.hostname  # already lowercase; drops any user:password@
+    host = (parts.hostname or "").rstrip(".")  # lowercase; drops user:password@ and a trailing dot
     if scheme not in ("http", "https") or not host:
         raise ValueError("not an http(s) URL")
 

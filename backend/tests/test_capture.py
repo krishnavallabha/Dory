@@ -78,6 +78,7 @@ def test_bad_body_is_422(client, body):
         "https://instagram.com/reel/abc123",
         "https://www.instagram.com/reels/abc123/?igsh=MTIz",
         "  https://m.instagram.com/reel/abc123/?utm_source=ig_web_copy_link#x ",
+        "https://instagram.com./reel/abc123",
         "HTTPS://WWW.INSTAGRAM.COM/reel/abc123/",
     ],
 )
@@ -89,6 +90,7 @@ def test_clean_url_instagram_forms(raw):
     "raw, expected",
     [
         ("https://Example.COM", "https://example.com/"),
+        ("https://example.com./a", "https://example.com/a"),
         ("https://example.com/Job?id=7&utm_source=x&UTM_medium=y&si=1#apply",
          "https://example.com/Job?id=7"),
         ("https://youtu.be/xyz?si=abc&t=30", "https://youtu.be/xyz?t=30"),
