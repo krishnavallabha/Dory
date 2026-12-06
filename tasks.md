@@ -44,7 +44,7 @@ equal in every stage.
   *Done when:* a wrong token is rejected and the same URL sent twice makes one item.
 - [ ] **1.4 · Browser extension, save button** (B, 3) — Chrome, Instagram web. Reads link, caption and creator of the reel on screen.
   *Done when:* pressing save on a reel creates an item. It never scrolls or clicks.
-- [ ] **1.5 · Telegram link capture** (A, 2) — Bot accepts forwarded links, only from the owner's chat ID.
+- [x] **1.5 · Telegram link capture** (A, 2) — Bot accepts forwarded links, only from the owner's chat ID.
   *Done when:* a link sent from the phone is saved, and a message from any other chat is ignored.
 - [x] **1.6 · Model router** (A, 3) — Ordered, editable provider list (Groq first, then a second free API). Moves on after a rate limit or failure; output checked against a schema.
   *Done when:* with the first provider switched off the next one answers, and with all off the item waits and is retried.
