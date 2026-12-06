@@ -46,7 +46,7 @@ equal in every stage.
   *Done when:* pressing save on a reel creates an item. It never scrolls or clicks.
 - [ ] **1.5 · Telegram link capture** (A, 2) — Bot accepts forwarded links, only from the owner's chat ID.
   *Done when:* a link sent from the phone is saved, and a message from any other chat is ignored.
-- [ ] **1.6 · Model router** (A, 3) — Ordered, editable provider list (Groq first, then a second free API). Moves on after a rate limit or failure; output checked against a schema.
+- [x] **1.6 · Model router** (A, 3) — Ordered, editable provider list (Groq first, then a second free API). Moves on after a rate limit or failure; output checked against a schema.
   *Done when:* with the first provider switched off the next one answers, and with all off the item waits and is retried.
 - [ ] **1.7 · Sorting** (A, 2) — Classify into `job`, `hackathon`, `movie`, `video`, `other`.
   *Done when:* every processed item has exactly one type.

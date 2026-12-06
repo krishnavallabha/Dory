@@ -55,6 +55,14 @@ cp .env.example .env      # fill in local values
 docker compose up
 ```
 
+## Privacy
+
+Dory runs on your own laptop, but to sort a saved item it sends the item's
+caption and creator name to the AI providers set in `.env` (Groq first, then
+Google Gemini). Nothing else leaves the machine for sorting. Free tiers may use
+submitted data for training, so check each provider's terms before saving
+anything private.
+
 ## Team
 
 | Person | Track |
