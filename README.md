@@ -23,7 +23,7 @@ links, keeps the original source, and helps you find and act on it later.
 | File | Purpose |
 |---|---|
 | [prd.md](prd.md) | Product requirements: scope, functional requirements, data model, architecture, risks |
-| [tasks.md](tasks.md) | Phased task plan split between Krishna and Siddharth |
+| [tasks.md](tasks.md) | Phased task plan split between A and B |
 
 ## Planned stack
 
@@ -59,8 +59,8 @@ docker compose up
 
 | Person | Track |
 |---|---|
-| Krishna | Pipeline & Intelligence — adapters, ingestion, LLM extraction, dates, search, recommendations |
-| Siddharth | Platform & Experience — infrastructure, auth, data model, frontend, calendar, privacy, deployment |
+| A | Pipeline & Intelligence — adapters, ingestion, LLM extraction, dates, search, recommendations |
+| B | Platform & Experience — infrastructure, auth, data model, frontend, calendar, privacy, deployment |
 
 ## Contributing
 

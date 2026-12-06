@@ -9,7 +9,7 @@
 | Last updated | 4 December 2026 |
 | Product name | Dory |
 | Working tagline | TBD (finalize after brand validation) |
-| Owners | Krishna (Pipeline & Intelligence), Siddharth (Platform & Experience) |
+| Owners | A (Pipeline & Intelligence), B (Platform & Experience) |
 | Execution plan | [tasks.md](tasks.md) |
 
 ### Changelog
@@ -875,17 +875,17 @@ The MVP is ready for private beta when:
 
 | Risk | Impact | Mitigation | Owner |
 |---|---|---|---|
-| Instagram API or review limitations | Capture cannot launch for all users | Validate permissions early; small beta with tester roles; URL-paste fallback | Krishna |
-| X API cost or DM limitations | X capture expensive or unreliable | Start with URL paste; meter usage; enforce budget | Siddharth |
-| Shared post exposes only a URL or limited metadata | Weak summaries | Partial records; never claim inaccessible media was processed | Krishna |
-| Incorrect deadline extraction | Users miss opportunities or get wrong reminders | Evidence, precision-first evaluation, confirmation required | Krishna |
-| Incorrect "official" link | User visits a wrong or malicious site | Verification labels; never fabricate links | Siddharth |
+| Instagram API or review limitations | Capture cannot launch for all users | Validate permissions early; small beta with tester roles; URL-paste fallback | A |
+| X API cost or DM limitations | X capture expensive or unreliable | Start with URL paste; meter usage; enforce budget | B |
+| Shared post exposes only a URL or limited metadata | Weak summaries | Partial records; never claim inaccessible media was processed | A |
+| Incorrect deadline extraction | Users miss opportunities or get wrong reminders | Evidence, precision-first evaluation, confirmation required | A |
+| Incorrect "official" link | User visits a wrong or malicious site | Verification labels; never fabricate links | B |
 | Users do not share posts consistently | Weak retention | Fast capture; measure repeat capture before expanding | Both |
 | Users save but never retrieve | Another bookmark graveyard | Measure retrieval and useful actions, not saves | Both |
-| Irrelevant recommendations | Loss of trust | Library-only recommendations, explanations, feedback | Krishna |
-| LLM and API cost growth | Unsustainable unit economics | Cost per item tracked; usage limits; alerts | Siddharth |
-| Cross-user data leakage | Severe privacy breach | Tenant isolation, RLS, authorization tests in CI | Siddharth |
-| Prompt injection via post text | Corrupted records, bad links | Output validated against source; links/dates must appear in source | Krishna |
+| Irrelevant recommendations | Loss of trust | Library-only recommendations, explanations, feedback | A |
+| LLM and API cost growth | Unsustainable unit economics | Cost per item tracked; usage limits; alerts | B |
+| Cross-user data leakage | Severe privacy breach | Tenant isolation, RLS, authorization tests in CI | B |
+| Prompt injection via post text | Corrupted records, bad links | Output validated against source; links/dates must appear in source | A |
 | Scope expansion | Delayed launch | Monitoring, discovery, mobile, advanced AI stay out of MVP | Both |
 
 ------------------------------------------------------------------------
@@ -896,14 +896,14 @@ These need validation; they do not block the first prototype unless noted.
 
 | # | Question | Decide by | Owner |
 |---|---|---|---|
-| Q1 | Instagram capture mode: confirm manual sharing of individual posts. | End of Phase 0 | Krishna |
-| Q2 | X capture mode: native DM vs URL paste, after testing access and pricing. | End of Phase 0 | Siddharth |
-| Q3 | Calendar scope: Google Calendar OAuth in beta, or ICS only. | Start of Phase 4 | Siddharth |
-| Q4 | AI provider: structured-output reliability, latency, privacy terms, cost. | End of Phase 0 | Krishna |
-| Q5 | Content retention: which source text/media metadata is kept and for how long. | End of Phase 1 | Siddharth |
+| Q1 | Instagram capture mode: confirm manual sharing of individual posts. | End of Phase 0 | A |
+| Q2 | X capture mode: native DM vs URL paste, after testing access and pricing. | End of Phase 0 | B |
+| Q3 | Calendar scope: Google Calendar OAuth in beta, or ICS only. | Start of Phase 4 | B |
+| Q4 | AI provider: structured-output reliability, latency, privacy terms, cost. | End of Phase 0 | A |
+| Q5 | Content retention: which source text/media metadata is kept and for how long. | End of Phase 1 | B |
 | Q6 | Initial audience: one primary beta segment. | Start of Phase 6 | Both |
 | Q7 | Budget: maximum monthly spend and maximum cost per item. | End of Phase 0 | Both |
-| Q8 | Auth provider and hosting provider. | End of Phase 0 | Siddharth |
+| Q8 | Auth provider and hosting provider. | End of Phase 0 | B |
 
 ### Recommended defaults
 
