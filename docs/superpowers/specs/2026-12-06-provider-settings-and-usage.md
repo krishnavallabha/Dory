@@ -5,7 +5,7 @@ Status: proposal by B, for A to agree before any code.
 ## What the owner gets
 
 A **Settings** page on the website with one card per AI provider (Groq first,
-then AgentRouter). Each card has:
+then Google Gemini). Each card has:
 
 - an on/off switch and up/down arrows for the order,
 - a model dropdown, limited to models we know can sort text,
@@ -77,16 +77,29 @@ text and are left out):
 | openai/gpt-oss-20b | 30 | 1K | 8K | 200K |
 | qwen/qwen3.8-27b | 30 | 1K | 8K | 200K |
 
-AgentRouter: four models listed in its console (`deepseek-v4.1-flash`,
-`gemini-4-carbon`, `gemini-4-neon`, `gpt-6.2-sol`); only the first showed
-availability. Billing is pay as you go from a credit balance, and no request
-limits were published on the pages B could read. Open until B gets the base URL
-and the per-model limits or credit numbers from the console.
+Google AI Studio free plan, text models with a non-zero limit (read from the
+owner's AI Studio limits page, 2026-12-06; the models shown with 0 are not on the
+free plan and are left out, as are audio, image, live and embedding models).
+Names are the display names; the exact API model id is confirmed from the
+provider's model list before it goes into `limits.py`.
+
+| Model | RPM | TPM | RPD |
+|---|---|---|---|
+| Gemini 3.5 Flash Lite | 15 | 250K | 500 |
+| Gemini 3.1 Flash Lite | 15 | 250K | 500 |
+| Gemini 2.5 Flash Lite | 10 | 250K | 20 |
+| Gemini 4 Hydrogen, 3.8 Flash, 3.6 Flash, 3 Flash | 5 | 250K | 20 |
+| Gemma 4 26B, Gemma 4 31B | 30 | 16K | 14.4K |
+
+Slot 2 default: Gemini 3.5 Flash Lite (500 a day is enough for one person).
+Gemma 4 26B has the most requests a day if that is ever not enough.
+
+AgentRouter was tried as the second provider and rejected: it refuses
+programs that are not its supported coding tools ("unauthorized client", HTTP
+401), and Dory will not pretend to be one. It is not in the list.
 
 ## Open questions for A
 
 1. OK to change the router as above, in B's PR after this one is agreed?
-2. AgentRouter is a relay aimed at coding tools. Is it fine as the second
-   provider, or should the second provider stay another free API?
-3. Rolling windows are simple but not identical to the providers' own resets.
+2. Rolling windows are simple but not identical to the providers' own resets.
    Acceptable for a bar, since the 429 fallback still protects the sorting?
