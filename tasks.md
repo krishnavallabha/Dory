@@ -50,7 +50,7 @@ equal in every stage.
   *Done when:* with the first provider switched off the next one answers, and with all off the item waits and is retried.
 - [x] **1.7 · Sorting** (A, 2) — Classify into `job`, `hackathon`, `movie`, `video`, `other`.
   *Done when:* every processed item has exactly one type.
-- [ ] **1.8 · Website** (B, 3) — Shelves, item page with sources, search.
+- [x] **1.8 · Website** (B, 3) — Shelves, item page with sources, search.
   *Done when:* a saved item can be browsed on its shelf and found by search.
 
 ## Stage 2 — Research, alerts, reminders
