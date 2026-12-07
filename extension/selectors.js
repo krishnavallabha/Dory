@@ -2,12 +2,11 @@
 // Instagram changes its markup often. When saving stops finding the link,
 // caption or creator, fix it here and nowhere else.
 //
-// Every function returns a string, or "" when it cannot tell.
 // Check by hand in your own logged-in Chrome (see extension/README.md).
 
 const DORY_SELECTORS = {
   // /reel/ID/ or /reels/ID/ (the same reel under two names).
-  REEL_PATH: /^\/reels?\/([A-Za-z0-9_-]+)/,
+  REEL_PATH: /^\/reels?\/([A-Za-z0-9_-]+)\/?$/,
   REEL_PATH_IN_URL: /\/reels?\/([A-Za-z0-9_-]+)/,
 
   // Links inside a post that point at a reel.
@@ -15,6 +14,8 @@ const DORY_SELECTORS = {
 
   // The block that holds one post on the home feed.
   POST_CONTAINER: "article",
+  // Reaching one of these means we have left the post.
+  PAGE_AREA: "main, body",
 
   // Link to the creator's profile. On a reel it is /username/reels/, elsewhere /username/.
   PROFILE_LINK: 'a[href^="/"]',
@@ -27,5 +28,4 @@ const DORY_SELECTORS = {
   // the address still matches that page.
   META_SUMMARY: /-\s*([A-Za-z0-9._]+)\s+on\s+[^:"]+:\s*["“]([\s\S]*)["”]\.?\s*$/,
   META_DESCRIPTION: 'meta[property="og:description"]',
-  META_TITLE: 'meta[property="og:title"]',
 };

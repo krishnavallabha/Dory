@@ -25,15 +25,16 @@ function reelUrl(id) {
 }
 
 function readLink(container) {
+  // On a single reel page the address bar already names the right reel.
+  const here = location.pathname.match(S.REEL_PATH);
+  if (here) return reelUrl(here[1]);
   if (container) {
     for (const a of container.querySelectorAll(S.REEL_LINK)) {
       const m = new URL(a.href, location.href).pathname.match(S.REEL_PATH);
       if (m) return reelUrl(m[1]);
     }
   }
-  // On a single reel page the address bar holds the link.
-  const m = location.pathname.match(S.REEL_PATH);
-  return m ? reelUrl(m[1]) : "";
+  return "";
 }
 
 // The page summary only describes the reel the page was first opened on.
@@ -48,9 +49,12 @@ function pageSummary(url) {
 }
 
 // The nearest block around the video that also holds the creator's profile link.
+// It never grows past one post, so it cannot pick up a neighbour or the sidebar.
 function postRoot(video) {
   for (let el = video, i = 0; el && i < 12; el = el.parentElement, i++) {
-    if (el.querySelector(S.PROFILE_LINK) && readProfile(el)) return el;
+    if (el.matches(S.PAGE_AREA) || el.querySelectorAll("video").length > 1) break;
+    if (readProfile(el)) return el;
+    if (el.matches(S.POST_CONTAINER)) break;
   }
   return null;
 }
