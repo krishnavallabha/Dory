@@ -76,6 +76,14 @@ the owner can mark a video done in Telegram.
 `job`, `hackathon`, `movie`, `video`, `other`, researches, stores, schedules
 reminders and the briefing.
 
+**Caption fill-in** **(my call)**. A saved reel with no caption is read once by
+the worker with `yt-dlp` (no login, no cookies, no download) before it is sorted.
+Only `https://www.instagram.com/reel/<id>/` links are ever fetched, it is only
+used when the caption is empty, and it can be switched off with
+`DORY_ENRICH=off`. If Instagram blocks it, the item is sorted without a caption
+after three tries. Apify was considered and rejected: paid, and it sends saved
+links to a third party.
+
 **Model router.** Ordered, editable provider list: Groq, then a second free API.
 Moves to the next on rate limit or failure. If all fail, the item waits
 and is retried. Output is validated against a schema.
@@ -110,7 +118,9 @@ questions such as "what closes this week?". Answers only the owner's chat ID.
   and the README must say so.
 - Capture from the extension is laptop only.
 - Captions and web pages are untrusted input: they can never trigger actions.
-- Page fetches block local and private network addresses.
+- Page fetches block local and private network addresses. The reel caption
+  fill-in is stricter still: one fixed link shape on one host (anything else
+  makes no request), output cut to length and shown as plain text.
 - Keys live in `.env`; profile and database are never committed.
 - The website gets a password before it is ever reachable from outside the
   laptop. A tunnel exposes only the webhook path.
