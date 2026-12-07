@@ -18,6 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="wrap">
           <header className="top">
             <Link href="/" className="brand">Dory</Link>
+            <Link href="/settings" className="meta">Settings</Link>
             <form action="/search" className="search" role="search">
               <input name="q" type="search" placeholder="Search saved posts" aria-label="Search saved posts" maxLength={200} />
               <button type="submit">Search</button>

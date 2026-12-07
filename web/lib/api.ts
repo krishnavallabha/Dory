@@ -58,3 +58,45 @@ export async function getItem(id: string): Promise<Item | null> {
   if (!response.ok) throw new BackendDown(`Backend answered ${response.status}`);
   return response.json();
 }
+
+export type ProviderCard = {
+  slot: string;
+  enabled: boolean;
+  model: string;
+  provider: string;
+  models: string[];
+  can_change_model: boolean;
+};
+export type Settings = {
+  skills: string[];
+  interests: string[];
+  eligibility_notes: string;
+  research_daily_limit: number;
+  providers: ProviderCard[];
+};
+
+export async function getSettings(): Promise<Settings> {
+  const response = await get("/api/settings");
+  if (!response.ok) throw new BackendDown(`Backend answered ${response.status}`);
+  return response.json();
+}
+
+// Returns an error message, or null when saved. Keys never pass through here.
+export async function putSettings(settings: Omit<Settings, "providers"> & {
+  providers: { slot: string; enabled: boolean; model: string }[];
+}): Promise<string | null> {
+  let response: Response;
+  try {
+    response = await fetch(BACKEND + "/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settings),
+      cache: "no-store",
+    });
+  } catch {
+    return "Dory backend is not running";
+  }
+  if (response.ok) return null;
+  const detail = await response.json().catch(() => null);
+  return typeof detail?.detail === "string" ? detail.detail : "Could not save, check the values";
+}
