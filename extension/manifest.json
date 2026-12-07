@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Save to Dory",
+  "version": "0.1.0",
+  "description": "Save the Instagram reel on screen to your own Dory.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1:8000/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": ["selectors.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html"
+}
