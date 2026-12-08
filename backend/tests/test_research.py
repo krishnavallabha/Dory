@@ -167,7 +167,8 @@ def test_search_calls_tavily(monkeypatch):
     assert urls == [OFFICIAL]
     assert str(seen[0].url) == research.TAVILY_URL
     assert seen[0].headers["authorization"] == "Bearer tvly-test"
-    assert json.loads(seen[0].content)["max_results"] == research.MAX_PAGES
+    body = json.loads(seen[0].content)
+    assert body["max_results"] == research.SEARCH_RESULTS and "facebook.com" in body["exclude_domains"]
 
 
 @pytest.mark.parametrize("answer", [httpx.Response(429), httpx.Response(200, text="oops"), httpx.Response(200, json={})])
@@ -238,3 +239,26 @@ def test_gives_up_after_three_failures(conn):
     conn.execute("UPDATE research SET next_attempt_at = datetime('now', '-1 second')")
     conn.commit()
     assert db.research_due(conn, 10) == []
+
+
+def test_search_results_prefer_official_sites():
+    found = ["https://randomblog.example/sih", "https://www.facebook.com/x", "https://www.thehindu.com/sih",
+             "https://college.ac.in/sih", "https://unstop.com/hackathons/x", "https://sih.gov.in/",
+             "https://jobs.other.example/1", "https://m.youtube.com/watch?v=1", "https://acme.example/about/careers"]
+    words = research.name_words({"caption": "Acme is hiring interns 2027\nmore", "creator": ""})
+    assert words == {"acme"}
+    assert research.prefer_official(found, words) == [
+        "https://acme.example/about/careers", "https://sih.gov.in/", "https://unstop.com/hackathons/x",
+        "https://jobs.other.example/1", "https://www.thehindu.com/sih", "https://college.ac.in/sih",
+        "https://randomblog.example/sih"]
+
+
+def test_caption_links_come_before_search_results():
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        return page(url, "<p>x</p>")
+
+    research.gather_pages(item(caption="see https://own.example/post"), find=lambda q: ["https://sih.gov.in/"], get=get)
+    assert asked == ["https://own.example/post", "https://sih.gov.in/"]
