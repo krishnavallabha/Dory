@@ -59,7 +59,7 @@ equal in every stage.
 
 - [ ] **2.1 · Profile and settings** (B, 2) — Skills, eligibility details, interests, daily research limit, provider order.
   *Done when:* changes made on the website are used by the backend.
-- [ ] **2.2 · Safe page fetch** (A, 2) — Blocks localhost, private and metadata addresses, including through redirects.
+- [x] **2.2 · Safe page fetch** (A, 2) — Blocks localhost, private and metadata addresses, including through redirects.
   *Done when:* tests prove each of these is blocked.
 - [ ] **2.3 · Research** (A, 5) — For jobs and hackathons only: official page, dates, eligibility, pay or prizes, apply link, warning signs. Each date and link keeps its source. Respects the daily limit.
   *Done when:* a real job and a real hackathon give sourced records, and missing facts stay empty.
