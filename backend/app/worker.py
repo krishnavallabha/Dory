@@ -8,7 +8,7 @@ import time
 
 import httpx
 
-from app import config, db, enrich, research, settings
+from app import config, db, eligibility, enrich, research, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -61,7 +61,8 @@ def run_once(conn, client=None, fetch=enrich.fetch_details):
 
 def run_research(conn, client=None, **sources):
     """Research due jobs and hackathons, within the daily limit. Returns how many were done."""
-    left = settings.load(conn)["research_daily_limit"] - db.research_count_today(conn)
+    profile = settings.load(conn)
+    left = profile["research_daily_limit"] - db.research_count_today(conn)
     done = 0
     for item in db.research_due(conn, left):
         try:
@@ -71,6 +72,7 @@ def run_research(conn, client=None, **sources):
             log.warning("research of item %s failed %s times: %s", item["id"], attempts + 1, error)
             db.research_failed(conn, item["id"], retry_delay(attempts))
             continue
+        record["eligibility_check"] = eligibility.check(record, profile, client)
         db.save_research(conn, item["id"], record)
         done += 1
     return done

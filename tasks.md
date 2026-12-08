@@ -63,7 +63,7 @@ equal in every stage.
   *Done when:* tests prove each of these is blocked.
 - [x] **2.3 · Research** (A, 5) — For jobs and hackathons only: official page, dates, eligibility, pay or prizes, apply link, warning signs. Each date and link keeps its source. Respects the daily limit.
   *Done when:* a real job and a real hackathon give sourced records, and missing facts stay empty.
-- [ ] **2.4 · Eligibility check** (A, 2) — Compare with the profile.
+- [x] **2.4 · Eligibility check** (A, 2) — Compare with the profile.
   *Done when:* missing information shows "unknown", never "you qualify".
 - [ ] **2.5 · Telegram alerts** (A, 1) — For jobs and hackathons only.
   *Done when:* one alert per item, and no duplicate when the same reel is seen again.
