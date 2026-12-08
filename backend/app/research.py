@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import date
 from html.parser import HTMLParser
-from urllib.parse import urljoin
+from urllib.parse import urldefrag, urljoin
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -83,7 +83,9 @@ class _Text(HTMLParser):
             self.skipping += 1
         href = dict(attrs).get("href") if tag == "a" else None
         if href:
-            self.links.append(urljoin(self.base, href))
+            link = urldefrag(urljoin(self.base, href))[0]
+            if link != urldefrag(self.base)[0]:  # skip links back to the same page
+                self.links.append(link)
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self.skipping:
