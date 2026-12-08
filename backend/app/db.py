@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import unicodedata
 
@@ -29,6 +30,16 @@ CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS research (
+  item_id         INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+  status          TEXT NOT NULL CHECK (status IN ('done','failed')),
+  attempts        INTEGER NOT NULL DEFAULT 1,
+  next_attempt_at TEXT NOT NULL DEFAULT (datetime('now')),
+  record          TEXT NOT NULL DEFAULT '{}',
+  alerted_at      TEXT,
+  researched_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 
@@ -37,7 +48,7 @@ def fold(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
 
-SCHEMA_VERSION = 2  # 2 added the settings table
+SCHEMA_VERSION = 3  # 2 added the settings table, 3 the research table
 
 
 def connect(path):
@@ -88,6 +99,10 @@ def get_item(conn, item_id):
     item = dict(row)
     sources = conn.execute("SELECT * FROM sources WHERE item_id = ? ORDER BY id", (item_id,))
     item["sources"] = [dict(source) for source in sources]
+    research = conn.execute("SELECT * FROM research WHERE item_id = ?", (item_id,)).fetchone()
+    item["research"] = None
+    if research is not None:
+        item["research"] = {**dict(research), "record": json.loads(research["record"])}
     return item
 
 
@@ -143,4 +158,52 @@ def retry_later(conn, item_id, seconds):
             "UPDATE items SET attempts = attempts + 1, next_attempt_at = datetime('now', ?) "
             "WHERE id = ?",
             (f"+{int(seconds)} seconds", item_id),
+        )
+
+
+RESEARCH_TYPES = ("job", "hackathon")
+MAX_RESEARCH_TRIES = 3
+
+
+def research_due(conn, limit):
+    """Jobs and hackathons not yet researched, or whose failed research may be tried again."""
+    if limit <= 0:
+        return []
+    rows = conn.execute(
+        "SELECT items.* , research.attempts AS research_attempts FROM items "
+        "LEFT JOIN research ON research.item_id = items.id "
+        "WHERE items.type IN ('job','hackathon') AND ("
+        "  research.item_id IS NULL OR (research.status = 'failed' AND research.attempts < ? "
+        "  AND research.next_attempt_at <= datetime('now'))) "
+        "ORDER BY items.id LIMIT ?",
+        (MAX_RESEARCH_TRIES, limit),
+    )
+    return [dict(row) for row in rows]
+
+
+def research_count_today(conn):
+    # Each attempt counts towards the daily limit, so failures cannot burn through quota.
+    return conn.execute(
+        "SELECT count(*) FROM research WHERE researched_at >= date('now')"
+    ).fetchone()[0]
+
+
+def save_research(conn, item_id, record):
+    with conn:
+        conn.execute(
+            "INSERT INTO research (item_id, status, record) VALUES (?, 'done', ?) "
+            "ON CONFLICT(item_id) DO UPDATE SET status = 'done', attempts = attempts + 1, "
+            "record = excluded.record, researched_at = datetime('now')",
+            (item_id, json.dumps(record)),
+        )
+
+
+def research_failed(conn, item_id, seconds):
+    with conn:
+        conn.execute(
+            "INSERT INTO research (item_id, status, next_attempt_at) "
+            "VALUES (?, 'failed', datetime('now', ?)) "
+            "ON CONFLICT(item_id) DO UPDATE SET status = 'failed', attempts = attempts + 1, "
+            "next_attempt_at = excluded.next_attempt_at, researched_at = datetime('now')",
+            (item_id, f"+{int(seconds)} seconds"),
         )

@@ -1,4 +1,4 @@
-"""Background worker: sorts queued items.
+"""Background worker: sorts queued items, then researches jobs and hackathons.
 
 Run from backend/: python -m app.worker
 """
@@ -8,7 +8,7 @@ import time
 
 import httpx
 
-from app import config, db, enrich
+from app import config, db, enrich, research, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -59,6 +59,23 @@ def run_once(conn, client=None, fetch=enrich.fetch_details):
     return sorted_count
 
 
+def run_research(conn, client=None, **sources):
+    """Research due jobs and hackathons, within the daily limit. Returns how many were done."""
+    left = settings.load(conn)["research_daily_limit"] - db.research_count_today(conn)
+    done = 0
+    for item in db.research_due(conn, left):
+        try:
+            record = research.research_item(item, client, **sources)
+        except AllProvidersFailed as error:
+            attempts = item["research_attempts"] or 0
+            log.warning("research of item %s failed %s times: %s", item["id"], attempts + 1, error)
+            db.research_failed(conn, item["id"], retry_delay(attempts))
+            continue
+        db.save_research(conn, item["id"], record)
+        done += 1
+    return done
+
+
 def main():
     logging.basicConfig(level=logging.INFO)
     conn = db.connect(config.database_path())
@@ -67,6 +84,7 @@ def main():
         while True:
             try:
                 run_once(conn, client)
+                run_research(conn, client)
             except Exception:
                 log.exception("worker pass failed")
             time.sleep(POLL_SECONDS)
