@@ -207,3 +207,18 @@ def research_failed(conn, item_id, seconds):
             "next_attempt_at = excluded.next_attempt_at, researched_at = datetime('now')",
             (item_id, f"+{int(seconds)} seconds"),
         )
+
+
+def unalerted(conn):
+    """(item, research record) for finished research whose alert has not been sent."""
+    rows = conn.execute(
+        "SELECT items.*, research.record AS research_record FROM research "
+        "JOIN items ON items.id = research.item_id "
+        "WHERE research.status = 'done' AND research.alerted_at IS NULL ORDER BY items.id"
+    )
+    return [(dict(row), json.loads(row["research_record"])) for row in rows]
+
+
+def mark_alerted(conn, item_id):
+    with conn:
+        conn.execute("UPDATE research SET alerted_at = datetime('now') WHERE item_id = ?", (item_id,))

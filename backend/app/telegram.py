@@ -54,6 +54,28 @@ def handle_update(conn, update, owner_chat_id):
     return chat_id, "Saved." if created[0] else "Already saved."
 
 
+def send(text, client=None):
+    """Send a plain-text message to the owner. Returns True if Telegram accepted it."""
+    token = config.get("TELEGRAM_BOT_TOKEN")
+    owner = config.get("TELEGRAM_OWNER_CHAT_ID")
+    if not token or not owner:
+        return False
+    own = client is None
+    client = client or httpx.Client(timeout=20)
+    try:
+        response = client.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": owner, "text": text[:4096], "disable_web_page_preview": True},
+        )
+        return response.status_code == 200
+    except httpx.HTTPError as error:
+        log.warning("sendMessage failed: %s", type(error).__name__)
+        return False
+    finally:
+        if own:
+            client.close()
+
+
 def main():
     logging.basicConfig(level=logging.INFO)
     token = config.get("TELEGRAM_BOT_TOKEN")

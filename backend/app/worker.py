@@ -1,4 +1,4 @@
-"""Background worker: sorts queued items, then researches jobs and hackathons.
+"""Background worker: sorts queued items, then researches jobs and hackathons and sends their alerts.
 
 Run from backend/: python -m app.worker
 """
@@ -8,7 +8,7 @@ import time
 
 import httpx
 
-from app import config, db, eligibility, enrich, research, settings
+from app import alerts, config, db, eligibility, enrich, research, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -87,6 +87,7 @@ def main():
             try:
                 run_once(conn, client)
                 run_research(conn, client)
+                alerts.run_alerts(conn)
             except Exception:
                 log.exception("worker pass failed")
             time.sleep(POLL_SECONDS)
