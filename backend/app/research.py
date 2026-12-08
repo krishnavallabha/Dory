@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import date
 from html.parser import HTMLParser
-from urllib.parse import urldefrag, urljoin
+from urllib.parse import urldefrag, urljoin, urlsplit
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -25,6 +25,26 @@ log = logging.getLogger(__name__)
 
 TAVILY_URL = "https://api.tavily.com/search"
 MAX_PAGES = 3
+SEARCH_RESULTS = 10  # more than MAX_PAGES, so official pages can be picked first
+
+# Search results are read in this order: the organiser's own site (its name is in the
+# post), government sites, job and hackathon platforms or careers pages, known news
+# outlets and universities, then everything else. Social sites are skipped.
+GOVERNMENT = (".gov", ".gov.in", ".nic.in", ".int")
+EDUCATION = (".edu", ".edu.in", ".ac.in")
+GENERIC = {"hackathon", "hackathons", "hiring", "hires", "register", "registration", "registrations",
+           "open", "opens", "apply", "jobs", "careers", "career", "internship", "internships", "intern",
+           "interns", "software", "engineer", "engineers", "engineering", "opening", "openings", "official",
+           "role", "roles", "team", "join", "with", "from", "this", "that", "your", "link", "india", "global"}
+PLATFORMS = ("devfolio.co", "devpost.com", "unstop.com", "hackerearth.com", "mlh.io", "lu.ma",
+             "lever.co", "greenhouse.io", "myworkdayjobs.com", "ashbyhq.com", "smartrecruiters.com",
+             "linkedin.com", "naukri.com", "internshala.com", "wellfound.com")
+NEWS = ("thehindu.com", "indianexpress.com", "timesofindia.indiatimes.com", "hindustantimes.com",
+        "ndtv.com", "livemint.com", "economictimes.indiatimes.com", "business-standard.com",
+        "moneycontrol.com", "news18.com", "deccanherald.com", "thehindubusinessline.com",
+        "yourstory.com", "inc42.com", "reuters.com", "bbc.com", "techcrunch.com", "theverge.com")
+SOCIAL = ("instagram.com", "facebook.com", "youtube.com", "x.com", "twitter.com", "threads.net",
+          "tiktok.com", "pinterest.com", "quora.com", "reddit.com")
 # shortcut: only the start of each page is read, to stay inside free-tier token limits;
 # pick the relevant part of long pages if facts are often missed.
 PAGE_CHARS = 3000
@@ -116,7 +136,8 @@ def search(query, client=None):
         response = client.post(
             TAVILY_URL,
             headers={"Authorization": f"Bearer {key}"},
-            json={"query": query[:400], "max_results": MAX_PAGES, "search_depth": "basic"},
+            json={"query": query[:400], "max_results": SEARCH_RESULTS, "search_depth": "basic",
+                  "exclude_domains": list(SOCIAL)},
         )
         response.raise_for_status()
         return [r["url"] for r in response.json()["results"] if isinstance(r.get("url"), str)]
@@ -130,8 +151,38 @@ def search(query, client=None):
 
 def _query(item):
     first_line = item["caption"].strip().splitlines()[0] if item["caption"].strip() else ""
-    words = "job opening apply" if item["type"] == "job" else "hackathon register"
+    words = "official job opening apply" if item["type"] == "job" else "official hackathon register"
     return f"{first_line[:200]} {item['creator']} {words}".strip()
+
+
+def _on(host, domains):
+    return any(host == d or host.endswith("." + d) for d in domains)
+
+
+def name_words(item):
+    """Words from the post's first line that could be the organiser's name, like "google"."""
+    first = item["caption"].strip().splitlines()[0] if item["caption"].strip() else ""
+    return {w for w in re.findall(r"[a-z]{4,}", f"{first} {item['creator']}".lower()) if w not in GENERIC}
+
+
+def rank(url, words=()):
+    """Lower is read first; None means skip (social sites)."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").removeprefix("www.")
+    if _on(host, SOCIAL):
+        return None
+    if any(word in host for word in words):
+        return 0
+    if host.endswith(GOVERNMENT):
+        return 1
+    if _on(host, PLATFORMS) or host.startswith(("careers.", "jobs.")) or "/careers" in parts.path.lower():
+        return 2
+    return 3 if _on(host, NEWS) or host.endswith(EDUCATION) else 4
+
+
+def prefer_official(urls, words=()):
+    ranked = [(rank(url, words), url) for url in urls]
+    return [url for r, url in sorted((x for x in ranked if x[0] is not None), key=lambda x: x[0])]
 
 
 def _same(url):
@@ -148,7 +199,7 @@ def _folded(text):
 def gather_pages(item, find=search, get=safe_get):
     """Fetch up to MAX_PAGES candidate pages. Returns a list of {url, text, links}."""
     candidates = [link.rstrip(".,;:!?)]}'\"") for link in LINK.findall(item["caption"])]
-    candidates += find(_query(item))
+    candidates += prefer_official(find(_query(item)), name_words(item))  # caption links stay first: the owner's post named them
     pages, seen = [], set()
     for url in candidates:
         key = _same(url)
