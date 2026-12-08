@@ -22,7 +22,9 @@ function plain(settings: Awaited<ReturnType<typeof getSettings>>) {
 
 export async function saveProfile(formData: FormData) {
   const current = plain(await getSettings());
-  const limit = Number(formData.get("research_daily_limit"));
+  const raw = String(formData.get("research_daily_limit") ?? "").trim();
+  // Number("") is 0, which would turn research off, so an empty box keeps the current value.
+  const limit = raw === "" ? current.research_daily_limit : Number(raw);
   back(
     await putSettings({
       ...current,

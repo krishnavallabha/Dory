@@ -59,7 +59,15 @@ docker compose up
 
 Dory runs on your own laptop, but to sort a saved item it sends the item's
 caption and creator name to the AI providers set in `.env` (Groq first, then
-Google Gemini). Nothing else leaves the machine for sorting. Free tiers may use
+Google Gemini). Nothing else leaves the machine for sorting.
+
+When a saved Instagram reel has no caption (the extension cannot read it for
+reels you scroll to), the worker reads it once with `yt-dlp`: a plain request
+from your laptop to `instagram.com`, with no login and no cookies, and nothing
+is downloaded. It only ever fetches `https://www.instagram.com/reel/<id>/` links,
+and waits a few seconds between requests. Instagram may block it, and this is a
+grey area under their rules, like the extension. Turn it off with
+`DORY_ENRICH=off` in `.env`. Free tiers may use
 submitted data for training, so check each provider's terms before saving
 anything private.
 

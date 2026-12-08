@@ -1,12 +1,9 @@
 from fastapi import APIRouter, HTTPException
 
-from app import config, db, settings
+from app import settings
+from app.items import open_db
 
 router = APIRouter()
-
-
-def open_db():
-    return db.connect(config.database_path())
 
 
 @router.get("/api/settings")

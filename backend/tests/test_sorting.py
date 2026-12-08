@@ -98,3 +98,8 @@ def test_failure_leaves_item_queued_for_later(conn, failure):
 
 def test_retry_delay_grows_to_one_hour():
     assert [worker.retry_delay(n) for n in (0, 1, 2, 5, 6, 50)] == [60, 120, 240, 1920, 3600, 3600]
+
+
+def test_gemma_thought_block_is_ignored():
+    reply = '<thought>maybe {"type": "movie"}</thought>```json\n{"type": "job"}\n```'
+    assert parse_type(reply) == "job"

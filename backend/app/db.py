@@ -125,6 +125,18 @@ def set_type(conn, item_id, type):
         raise LookupError(f"no item with id {item_id}")
 
 
+def fill_details(conn, item_id, caption, creator):
+    # Fills empty fields only; a caption or creator already saved is never overwritten.
+    with conn:
+        conn.execute(
+            "UPDATE items SET "
+            "caption = CASE WHEN caption = '' THEN ? ELSE caption END, "
+            "creator = CASE WHEN creator = '' THEN ? ELSE creator END "
+            "WHERE id = ?",
+            (caption, creator, item_id),
+        )
+
+
 def retry_later(conn, item_id, seconds):
     with conn:
         conn.execute(
