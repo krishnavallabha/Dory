@@ -36,6 +36,7 @@ h1, h2 { font-family: var(--font-head), Georgia, serif; font-weight: 500; letter
 
 .top { display: flex; align-items: center; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); margin-bottom: 32px; flex-wrap: wrap; }
 .brand { font-family: var(--font-head), Georgia, serif; font-size: 1.6rem; text-decoration: none; margin-right: auto; }
+.top .meta { text-decoration: none; }
 
 .search { display: flex; gap: 8px; }
 .search input { font: inherit; padding: 8px 12px; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 6px; width: min(260px, 60vw); }
@@ -66,3 +67,21 @@ dt { color: var(--muted); }
 dd { overflow-wrap: anywhere; white-space: pre-wrap; }
 .back { color: var(--muted); font-size: 0.9rem; }
 .open { color: var(--accent); }
+
+/* settings */
+.cards { display: grid; gap: 14px; }
+.card { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+.card-head { display: flex; align-items: center; gap: 10px; }
+.card-head b { text-transform: capitalize; }
+.spacer { flex: 1; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stack { display: grid; gap: 16px; max-width: 640px; }
+.stack label { display: grid; gap: 4px; }
+input[type="text"], input:not([type]), input[type="number"], select, textarea {
+  font: inherit; padding: 8px 12px; border: 1px solid var(--line); background: var(--paper); color: inherit; border-radius: 6px; max-width: 100%;
+}
+button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: var(--paper); color: inherit; border-radius: 6px; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); padding: 8px 16px; }
+.notice.ok { border-style: solid; border-color: #1a7f4b; color: inherit; }
+.notice.bad { border-style: solid; border-color: var(--accent); color: inherit; }

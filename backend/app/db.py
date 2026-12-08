@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS sources (
   received_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 """
 
 
@@ -33,7 +37,7 @@ def fold(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2 added the settings table
 
 
 def connect(path):
