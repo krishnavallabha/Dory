@@ -73,3 +73,8 @@ def test_worker_stores_the_check(tmp_path, monkeypatch):
     conn.close()
     assert record["eligibility_check"]["verdict"] == "unknown"  # no page, so no rules
     assert calls == []
+
+
+def test_thinking_models_are_understood():
+    verdict = eligibility.parse_verdict('<thought>maybe</thought>{"verdict": "likely", "reasons": []}')
+    assert verdict.verdict == "likely"

@@ -28,7 +28,7 @@ class Verdict(BaseModel):
 
 
 def parse_verdict(text):
-    text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    text = router.reply_text(text)
     try:
         return Verdict.model_validate(json.loads(text))
     except (json.JSONDecodeError, ValidationError) as error:
