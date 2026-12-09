@@ -67,7 +67,16 @@ from your laptop to `instagram.com`, with no login and no cookies, and nothing
 is downloaded. It only ever fetches `https://www.instagram.com/reel/<id>/` links,
 and waits a few seconds between requests. Instagram may block it, and this is a
 grey area under their rules, like the extension. Turn it off with
-`DORY_ENRICH=off` in `.env`. Free tiers may use
+`DORY_ENRICH=off` in `.env`.
+
+For saved jobs and hackathons, research sends the first line of the caption and
+the creator name to Tavily as a web search, fetches the pages it finds (never
+local or private addresses), and sends the start of those pages to the AI
+providers. Leave `TAVILY_API_KEY` empty to search nothing; only links in the
+caption are then read. The number of items researched per day is set on the
+Settings page.
+
+Free tiers may use
 submitted data for training, so check each provider's terms before saving
 anything private.
 
