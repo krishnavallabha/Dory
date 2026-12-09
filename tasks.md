@@ -63,9 +63,9 @@ equal in every stage.
   *Done when:* tests prove each of these is blocked.
 - [x] **2.3 · Research** (A, 5) — For jobs and hackathons only: official page, dates, eligibility, pay or prizes, apply link, warning signs. Each date and link keeps its source. Respects the daily limit.
   *Done when:* a real job and a real hackathon give sourced records, and missing facts stay empty.
-- [ ] **2.4 · Eligibility check** (A, 2) — Compare with the profile.
+- [x] **2.4 · Eligibility check** (A, 2) — Compare with the profile.
   *Done when:* missing information shows "unknown", never "you qualify".
-- [ ] **2.5 · Telegram alerts** (A, 1) — For jobs and hackathons only.
+- [x] **2.5 · Telegram alerts** (A, 1) — For jobs and hackathons only.
   *Done when:* one alert per item, and no duplicate when the same reel is seen again.
 - [ ] **2.6 · Google Calendar** (B, 3) — A date from the official page is added automatically with reminders 3 days and 1 day before. A date only from the reel, or unclear, is asked about first. "Official" means the organiser's own domain or a listing they link to; if unsure, ask.
   *Done when:* both cases work and no event is created twice.

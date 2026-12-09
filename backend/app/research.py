@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import date
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urldefrag, urljoin, urlsplit
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -104,9 +104,11 @@ class _Text(HTMLParser):
         href = dict(attrs).get("href") if tag == "a" else None
         if href:
             try:
-                self.links.append(urljoin(self.base, href))
+                link = urldefrag(urljoin(self.base, href))[0]
             except ValueError:
-                pass  # a broken link such as http://[oops must not stop the page being read
+                return  # a broken link such as http://[oops must not stop the page being read
+            if link != urldefrag(self.base)[0]:  # skip links back to the same page
+                self.links.append(link)
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self.skipping:

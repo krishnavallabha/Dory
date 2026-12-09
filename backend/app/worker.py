@@ -1,4 +1,4 @@
-"""Background worker: sorts queued items, then researches jobs and hackathons.
+"""Background worker: sorts queued items, then researches jobs and hackathons and sends their alerts.
 
 Run from backend/: python -m app.worker
 """
@@ -8,7 +8,7 @@ import time
 
 import httpx
 
-from app import config, db, enrich, research, settings
+from app import alerts, config, db, eligibility, enrich, research, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -61,11 +61,13 @@ def run_once(conn, client=None, fetch=enrich.fetch_details):
 
 def run_research(conn, client=None, **sources):
     """Research due jobs and hackathons, within the daily limit. Returns how many were done."""
-    left = settings.load(conn)["research_daily_limit"] - db.research_count_today(conn)
+    profile = settings.load(conn)
+    left = profile["research_daily_limit"] - db.research_count_today(conn)
     done = 0
     for item in db.research_due(conn, left):
         try:
             record = research.research_item(item, client, **sources)
+            record["eligibility_check"] = eligibility.check(record, profile, client)
         except Exception as error:
             # Any failure is saved and waits, so one bad item cannot be retried every pass.
             attempts = item["research_attempts"] or 0
@@ -86,11 +88,13 @@ def main():
     log.info("worker running")
     with httpx.Client(timeout=30) as client:
         while True:
-            try:
-                run_once(conn, client)
-                run_research(conn, client)
-            except Exception:
-                log.exception("worker pass failed")
+            # Each step on its own, so one failing step does not stop the others.
+            for step in (lambda: run_once(conn, client), lambda: run_research(conn, client),
+                         lambda: alerts.run_alerts(conn)):
+                try:
+                    step()
+                except Exception:
+                    log.exception("worker step failed")
             time.sleep(POLL_SECONDS)
 
 
