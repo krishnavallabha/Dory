@@ -76,6 +76,13 @@ providers. Leave `TAVILY_API_KEY` empty to search nothing; only links in the
 caption are then read. The number of items researched per day is set on the
 Settings page.
 
+Once a day the opportunity scout looks for hackathons and jobs that match your
+skills and interests. It reads Devpost, Remotive and the public job boards of the
+companies in `SCOUT_BOARDS` (Greenhouse, Lever and Ashby), and sends up to three
+of your interests to Tavily as searches. It sends nothing else about you. Finds
+are saved as "scout" items and are not researched or sent to the AI until you
+save the same link yourself.
+
 Free tiers may use
 submitted data for training, so check each provider's terms before saving
 anything private.
