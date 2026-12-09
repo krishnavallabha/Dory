@@ -16,10 +16,7 @@ Reply with JSON only, like {"type": "job"}."""
 
 
 def parse_type(text):
-    text = text.strip()
-    if text.startswith("<thought>"):  # Gemma models think out loud before answering
-        text = text.rsplit("</thought>", 1)[-1]
-    text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    text = router.reply_text(text)
     try:
         value = json.loads(text)["type"]
     except (ValueError, KeyError, TypeError):

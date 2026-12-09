@@ -35,6 +35,25 @@ class Page:
     text: str
 
 
+NAT64 = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
+IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
+
+
+def _embedded_ipv4(ip):
+    """IPv6 forms that carry an IPv4 address are checked as that IPv4 address."""
+    if ip.version == 4:
+        return ip
+    if ip.ipv4_mapped:
+        return ip.ipv4_mapped
+    if ip.sixtofour:
+        return ip.sixtofour
+    if ip.teredo:
+        return ip.teredo[1]
+    if any(ip in net for net in NAT64) or (ip in IPV4_COMPATIBLE and int(ip) > 1):
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return ip
+
+
 def check_url(url, resolve=socket.getaddrinfo):
     """Return (url parts, one checked public IP) or raise Blocked."""
     parts = urlsplit(url)
@@ -57,9 +76,7 @@ def check_url(url, resolve=socket.getaddrinfo):
     if not addresses:
         raise Blocked("host not found")
     for address in addresses:
-        ip = ipaddress.ip_address(address)
-        if ip.version == 6 and ip.ipv4_mapped:
-            ip = ip.ipv4_mapped
+        ip = _embedded_ipv4(ipaddress.ip_address(address))
         # is_global is False for loopback, private, link-local (metadata), shared and reserved ranges.
         if not ip.is_global or ip.is_multicast:
             raise Blocked("address is not public")

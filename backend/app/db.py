@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS research (
   alerted_at      TEXT,
   researched_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- One row per research attempt, for the daily limit; rows older than a week are deleted.
+CREATE TABLE IF NOT EXISTS research_attempts (at TEXT NOT NULL DEFAULT (datetime('now')));
 """
 
 
@@ -184,8 +186,13 @@ def research_due(conn, limit):
 def research_count_today(conn):
     # Each attempt counts towards the daily limit, so failures cannot burn through quota.
     return conn.execute(
-        "SELECT count(*) FROM research WHERE researched_at >= date('now')"
+        "SELECT count(*) FROM research_attempts WHERE at >= date('now')"
     ).fetchone()[0]
+
+
+def _count_attempt(conn):
+    conn.execute("INSERT INTO research_attempts DEFAULT VALUES")
+    conn.execute("DELETE FROM research_attempts WHERE at < date('now', '-7 days')")
 
 
 def save_research(conn, item_id, record):
@@ -196,6 +203,7 @@ def save_research(conn, item_id, record):
             "record = excluded.record, researched_at = datetime('now')",
             (item_id, json.dumps(record)),
         )
+        _count_attempt(conn)
 
 
 def research_failed(conn, item_id, seconds):
@@ -207,6 +215,7 @@ def research_failed(conn, item_id, seconds):
             "next_attempt_at = excluded.next_attempt_at, researched_at = datetime('now')",
             (item_id, f"+{int(seconds)} seconds"),
         )
+        _count_attempt(conn)
 
 
 def unalerted(conn):
