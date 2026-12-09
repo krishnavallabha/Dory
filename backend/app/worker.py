@@ -88,12 +88,13 @@ def main():
     log.info("worker running")
     with httpx.Client(timeout=30) as client:
         while True:
-            try:
-                run_once(conn, client)
-                run_research(conn, client)
-                alerts.run_alerts(conn)
-            except Exception:
-                log.exception("worker pass failed")
+            # Each step on its own, so one failing step does not stop the others.
+            for step in (lambda: run_once(conn, client), lambda: run_research(conn, client),
+                         lambda: alerts.run_alerts(conn)):
+                try:
+                    step()
+                except Exception:
+                    log.exception("worker step failed")
             time.sleep(POLL_SECONDS)
 
 

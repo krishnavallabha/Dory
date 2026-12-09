@@ -20,13 +20,17 @@ def _host(url):
     return urlsplit(url).hostname or url
 
 
-def format_alert(item, record):
+def format_alert(item, record, today=None):
+    today = today or date.today()
     title = item["caption"].strip().splitlines()[0][:120] if item["caption"].strip() else item["url"]
-    lines = [f"New {item['type']}: {title}"]
-    for fact in record.get("dates", []):
-        day = date.fromisoformat(fact["date"]).strftime("%d %b %Y")
+    dates = [fact for fact in record.get("dates", []) if fact["label"] != "other"]  # often just posting dates
+    closed = any(f["label"] == "deadline" and date.fromisoformat(f["date"]) < today for f in dates)
+    lines = [f"New {item['type']}{' (closed)' if closed else ''}: {title}"]
+    for fact in dates:
+        day = date.fromisoformat(fact["date"])
         note = ", check the year" if fact.get("unsure") else ""
-        lines.append(f"{fact['label'].capitalize()}: {day} (from {_host(fact['source'])}{note})")
+        passed = ", already passed" if day < today else ""
+        lines.append(f"{fact['label'].capitalize()}: {day.strftime('%d %b %Y')} (from {_host(fact['source'])}{note}{passed})")
     check = record.get("eligibility_check")
     if check:
         reason = f" ({check['reasons'][0]})" if check.get("reasons") else ""

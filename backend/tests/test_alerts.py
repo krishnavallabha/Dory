@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import httpx
 import pytest
@@ -37,7 +38,7 @@ def researched(conn, url=URL, caption="DevFest hackathon 2027\nmore text"):
 
 def test_alert_text():
     item = {"id": 1, "type": "hackathon", "caption": "DevFest hackathon 2027\nmore text", "url": URL}
-    text = alerts.format_alert(item, RECORD)
+    text = alerts.format_alert(item, RECORD, today=date(2026, 12, 1))
     assert text.splitlines() == [
         "New hackathon: DevFest hackathon 2027",
         "Deadline: 20 Jan 2027 (from devfest.example.org)",
@@ -120,3 +121,15 @@ def test_send_failure_is_false(monkeypatch, answer):
         return answer
 
     assert telegram.send("hi", httpx.Client(transport=httpx.MockTransport(handler))) is False
+
+
+def test_past_deadline_is_marked_closed_and_other_dates_left_out():
+    item = {"id": 1, "type": "hackathon", "caption": "SIH 2026", "url": URL}
+    record = {"dates": [
+        {"label": "deadline", "date": "2026-10-09", "quote": "9 Oct 2026", "source": "https://sih.gov.in/", "unsure": False},
+        {"label": "other", "date": "2026-09-01", "quote": "Posted 1 Sep 2026", "source": "https://sih.gov.in/", "unsure": False},
+    ]}
+    lines = alerts.format_alert(item, record, today=date(2026, 12, 9)).splitlines()
+    assert lines[0] == "New hackathon (closed): SIH 2026"
+    assert lines[1] == "Deadline: 09 Oct 2026 (from sih.gov.in, already passed)"
+    assert not any(line.startswith("Other") for line in lines)
