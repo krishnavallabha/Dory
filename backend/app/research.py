@@ -103,7 +103,10 @@ class _Text(HTMLParser):
             self.skipping += 1
         href = dict(attrs).get("href") if tag == "a" else None
         if href:
-            self.links.append(urljoin(self.base, href))
+            try:
+                self.links.append(urljoin(self.base, href))
+            except ValueError:
+                pass  # a broken link such as http://[oops must not stop the page being read
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self.skipping:
@@ -163,13 +166,21 @@ def name_words(item):
     return {w for w in re.findall(r"[a-z]{4,}", f"{first} {item['creator']}".lower()) if w not in GENERIC}
 
 
+def _site_name(host):
+    """The name a site is registered under: "google" for careers.google.com or google.co.in."""
+    labels = host.split(".")
+    if len(labels) >= 3 and labels[-2] in ("co", "com", "org", "net", "ac", "gov", "edu") and len(labels[-1]) == 2:
+        return labels[-3]
+    return labels[-2] if len(labels) >= 2 else host
+
+
 def rank(url, words=()):
     """Lower is read first; None means skip (social sites)."""
     parts = urlsplit(url)
     host = (parts.hostname or "").removeprefix("www.")
     if _on(host, SOCIAL):
         return None
-    if any(word in host for word in words):
+    if _site_name(host) in words:
         return 0
     if host.endswith(GOVERNMENT):
         return 1
@@ -242,7 +253,7 @@ def check(reply, pages):
             day = date.fromisoformat(fact.date)
         except ValueError:
             continue
-        if kept:
+        if kept and _date_in_quote(day, fact.quote):
             # A year the page never states was filled in by the AI: ask before trusting it.
             dates.append({**kept, "label": fact.label, "date": day.isoformat(), "unsure": str(day.year) not in fact.quote})
 
@@ -270,8 +281,24 @@ def _useful_links(links):
     return sorted(unique, key=lambda link: not USEFUL_LINK.search(link))[:LINKS_PER_PAGE]
 
 
+MONTHS = ["january", "february", "march", "april", "may", "june", "july",
+          "august", "september", "october", "november", "december"]
+
+
+def _date_in_quote(day, quote):
+    """The quote must state the day and month of the date, in words or numbers."""
+    text = quote.lower()
+    d, m = day.day, day.month
+    name = MONTHS[m - 1]
+    names = {name, name[:3]} | ({"sept"} if m == 9 else set())
+    if re.search(rf"(?<!\d)0?{d}(?!\d)", text) and re.search(rf"\b({'|'.join(names)})\b", text):
+        return True
+    numeric = rf"(?<!\d)(0?{d}[/.-]0?{m}|0?{m}[/.-]0?{d})(?![\d])|{day.isoformat()}"
+    return re.search(numeric, text) is not None
+
+
 def parse_reply(text):
-    text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    text = router.reply_text(text)
     try:
         return Reply.model_validate(json.loads(text))
     except (json.JSONDecodeError, ValidationError) as error:

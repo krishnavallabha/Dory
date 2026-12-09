@@ -67,9 +67,13 @@ def run_research(conn, client=None, **sources):
     for item in db.research_due(conn, left):
         try:
             record = research.research_item(item, client, **sources)
-        except AllProvidersFailed as error:
+        except Exception as error:
+            # Any failure is saved and waits, so one bad item cannot be retried every pass.
             attempts = item["research_attempts"] or 0
-            log.warning("research of item %s failed %s times: %s", item["id"], attempts + 1, error)
+            if isinstance(error, AllProvidersFailed):
+                log.warning("research of item %s failed %s times: %s", item["id"], attempts + 1, error)
+            else:
+                log.exception("research of item %s failed %s times", item["id"], attempts + 1)
             db.research_failed(conn, item["id"], retry_delay(attempts))
             continue
         record["eligibility_check"] = eligibility.check(record, profile, client)
