@@ -9,7 +9,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.instagram.com/*"],
-      "js": ["selectors.js", "content.js"],
+      "js": ["selectors.js", "match.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

@@ -106,3 +106,17 @@ def test_clean_url_other_links(raw, expected):
 def test_clean_url_rejects(raw):
     with pytest.raises(ValueError):
         clean_url(raw)
+
+
+def test_keywords_need_the_token(client):
+    assert client.get("/api/keywords").status_code == 401
+    assert client.get("/api/keywords", headers={"Authorization": "Bearer wrong"}).status_code == 401
+
+
+def test_keywords_are_keywords_plus_interests_and_nothing_else(client):
+    client.put("/api/settings", json={
+        "skills": ["Python"], "interests": ["AI", "robotics"], "keywords": ["hackathon", "ai"],
+        "eligibility_notes": "secret details", "auto_match": True,
+    })
+    data = client.get("/api/keywords", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    assert data == {"auto_match": True, "keywords": ["hackathon", "ai", "robotics"]}

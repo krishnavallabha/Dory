@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getSettings } from "@/lib/api";
-import { saveProfile, saveProviders } from "./actions";
+import { saveKeywords, saveProfile, saveProviders } from "./actions";
 
 async function Forms({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const [settings, status] = await Promise.all([getSettings(), searchParams]);
@@ -66,6 +66,22 @@ async function Forms({ searchParams }: { searchParams: Promise<{ saved?: string;
           <input name="research_daily_limit" type="number" min={0} max={50} defaultValue={settings.research_daily_limit} />
         </label>
         <div><button type="submit" className="primary">Save profile</button></div>
+      </form>
+
+      <h2>Auto-saving reels</h2>
+      <p className="sub">
+        The browser extension can save a reel by itself when its caption has one of these words
+        (your interests count too). It only reads the page, never scrolls or clicks. It takes
+        effect the next time Instagram is opened.
+      </p>
+      <form action={saveKeywords} className="stack">
+        <label className="row">
+          <input type="checkbox" name="auto_match" defaultChecked={settings.auto_match} /> Save matching reels automatically
+        </label>
+        <label>Keywords <span className="meta">(comma separated, whole words, e.g. hackathon, internship)</span>
+          <input name="keywords" defaultValue={settings.keywords.join(", ")} maxLength={2000} />
+        </label>
+        <div><button type="submit" className="primary">Save keywords</button></div>
       </form>
     </>
   );

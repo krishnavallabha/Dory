@@ -119,3 +119,53 @@ button.addEventListener("click", async () => {
   }
   button.disabled = false;
 });
+
+// ---- auto-matching: save a watched reel whose caption has one of your keywords ----
+// It only looks at the page. A reel counts as watched when it has been playing on
+// screen for WATCHED_TICKS checks in a row. Each reel is looked at once per page load.
+const CHECK_MS = 2000;
+const WATCHED_TICKS = 2;
+const KEYWORDS_MS = 5 * 60 * 1000;
+
+let wanted = { auto_match: false, keywords: [] };
+let lastAsked = 0;
+let seenUrl = "";
+let seenTicks = 0;
+const looked = new Set();
+
+async function refreshKeywords() {
+  lastAsked = Date.now();
+  try {
+    const reply = await chrome.runtime.sendMessage({ type: "keywords" });
+    if (reply) wanted = reply;
+  } catch {
+    wanted = { auto_match: false, keywords: [] };
+  }
+}
+
+async function autoCheck() {
+  if (Date.now() - lastAsked > KEYWORDS_MS) await refreshKeywords();
+  if (!wanted.auto_match || !wanted.keywords.length || document.visibilityState !== "visible") return;
+  const video = mostVisibleVideo();
+  if (!video || video.paused) {
+    seenTicks = 0;
+    return;
+  }
+  const reel = readReel();
+  if (!reel.url || looked.has(reel.url)) return;
+  seenTicks = reel.url === seenUrl ? seenTicks + 1 : 1;
+  seenUrl = reel.url;
+  if (seenTicks < WATCHED_TICKS) return;
+  looked.add(reel.url);
+  // A caption that could not be read matches nothing, so nothing is sent.
+  if (!doryMatches(reel.caption, wanted.keywords)) return;
+  try {
+    const reply = await chrome.runtime.sendMessage({ type: "save", reel });
+    if (reply?.ok) show(reply.text === "Saved" ? "Auto-saved" : reply.text, "ok");
+  } catch {
+    /* extension reloaded: stay quiet */
+  }
+}
+
+refreshKeywords();
+setInterval(() => autoCheck().catch(() => {}), CHECK_MS);

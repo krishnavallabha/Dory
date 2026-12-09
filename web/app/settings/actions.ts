@@ -14,6 +14,8 @@ function plain(settings: Awaited<ReturnType<typeof getSettings>>) {
   return {
     skills: settings.skills,
     interests: settings.interests,
+    keywords: settings.keywords,
+    auto_match: settings.auto_match,
     eligibility_notes: settings.eligibility_notes,
     research_daily_limit: settings.research_daily_limit,
     providers: settings.providers.map(({ slot, enabled, model }) => ({ slot, enabled, model })),
@@ -56,4 +58,15 @@ export async function saveProviders(formData: FormData) {
     [providers[at], providers[to]] = [providers[to], providers[at]];
   }
   back(await putSettings({ ...current, providers }));
+}
+
+export async function saveKeywords(formData: FormData) {
+  const current = plain(await getSettings());
+  back(
+    await putSettings({
+      ...current,
+      keywords: list(formData.get("keywords")),
+      auto_match: formData.get("auto_match") === "on",
+    }),
+  );
 }
