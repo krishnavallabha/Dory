@@ -15,6 +15,14 @@ log = logging.getLogger(__name__)
 MAX_PROVIDERS = settings.MAX_SLOTS
 
 
+def reply_text(text):
+    """The answer part of a model reply: drops a leading <thought> block (Gemma) and code fences."""
+    text = text.strip()
+    if text.startswith("<thought>"):
+        text = text.rsplit("</thought>", 1)[-1]
+    return text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+
+
 class AllProvidersFailed(Exception):
     pass
 

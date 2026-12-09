@@ -262,3 +262,55 @@ def test_caption_links_come_before_search_results():
 
     research.gather_pages(item(caption="see https://own.example/post"), find=lambda q: ["https://sih.gov.in/"], get=get)
     assert asked == ["https://own.example/post", "https://sih.gov.in/"]
+
+
+def test_broken_link_on_a_page_does_not_stop_reading():
+    text, links = research.read_page(page("https://a.example/", '<a href="http://[oops">x</a><a href="/apply">Apply</a>'))
+    assert links == ["https://a.example/apply"]
+
+
+def test_unexpected_error_is_saved_as_a_failure(conn):
+    item_id = saved(conn, "https://x.example/1", f"Hackathon {OFFICIAL}", "hackathon")
+
+    def broken(url):
+        raise RuntimeError("bug")
+
+    assert worker.run_research(conn, ai_says(GOOD)[0], find=no_search, get=broken) == 0
+    assert db.get_item(conn, item_id)["research"]["status"] == "failed"
+    assert db.research_due(conn, 10) == []  # waits instead of running again next pass
+
+
+def test_every_attempt_counts_towards_the_daily_limit(conn):
+    saved(conn, "https://x.example/1", f"Hackathon {OFFICIAL}", "hackathon")
+    for _ in range(db.MAX_RESEARCH_TRIES):
+        conn.execute("UPDATE research SET next_attempt_at = datetime('now', '-1 second')")
+        conn.commit()
+        worker.run_research(conn, ai_says(429)[0], find=no_search, get=fake_get)
+    assert db.research_count_today(conn) == 3
+
+
+@pytest.mark.parametrize("quote, date, kept", [
+    ("Apply by 5 January 2027", "2027-01-05", True),
+    ("Deadline: Jan 5, 2027", "2027-01-05", True),
+    ("Last date 05/01/2027", "2027-01-05", True),
+    ("Closes 2027-01-05", "2027-01-05", True),
+    ("Apply by 5 January 2027", "2027-03-30", False),
+    ("About us", "2027-01-05", False),
+])
+def test_date_must_match_its_quote(quote, date, kept):
+    from datetime import date as day
+
+    assert research._date_in_quote(day.fromisoformat(date), quote) is kept
+
+
+def test_thinking_models_are_understood():
+    reply = research.parse_reply('<thought>{"a": 1} hmm</thought>\n```json\n{"dates": []}\n```')
+    assert reply.dates == []
+
+
+def test_lookalike_domains_do_not_rank_as_the_organiser():
+    words = {"google"}
+    assert research.rank("https://careers.google.com/x", words) == 0
+    assert research.rank("https://google.co.in/x", words) == 0
+    assert research.rank("https://google-jobs.example/x", words) == 4
+    assert research.rank("https://google.com.evil.example/x", words) == 4
