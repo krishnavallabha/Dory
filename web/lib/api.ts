@@ -70,6 +70,8 @@ export type ProviderCard = {
 export type Settings = {
   skills: string[];
   interests: string[];
+  keywords: string[];
+  auto_match: boolean;
   eligibility_notes: string;
   research_daily_limit: number;
   providers: ProviderCard[];
