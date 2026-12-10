@@ -3,8 +3,9 @@
 Only sources whose terms permit automated access are used: the Greenhouse, Lever
 and Ashby job boards of companies listed in SCOUT_BOARDS, Remotive, and Tavily web
 search. Devpost is left out because its terms forbid scripts. No Instagram or X
-feeds. Finds are saved already sorted, as source "scout", and wait for the morning briefing: they are not researched or
-alerted unless the owner saves the same link.
+feeds. Finds are saved already sorted, as source "scout", and wait for the
+morning briefing: they are not researched or alerted unless the owner saves the
+same link.
 """
 
 import json
