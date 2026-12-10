@@ -76,9 +76,37 @@ providers. Leave `TAVILY_API_KEY` empty to search nothing; only links in the
 caption are then read. The number of items researched per day is set on the
 Settings page.
 
-Free tiers may use
-submitted data for training, so check each provider's terms before saving
-anything private.
+### What the providers do with your data
+
+Checked on 10 December 2026. Terms change, so read them again before relying on this.
+
+| Provider | Used for | Trains on your data? | Kept for |
+|---|---|---|---|
+| [Groq](https://console.groq.com/docs/your-data) | sorting, research, eligibility, questions | Its data page does not say it trains on inputs; it says nothing about training at all | Not kept by default; logs up to 30 days for troubleshooting or abuse checks. Turn on Zero Data Retention in Groq's Data Controls to stop even that. |
+| [Google Gemini, free tier](https://aistudio.google.com/docs/terms) | the same, as the second provider | **Yes.** Unpaid use may be used to improve Google's products, and human reviewers may read it | No period stated |
+| Google Gemini, paid tier | — | No | A limited period, for abuse checks only |
+| [Tavily](https://tavily.com/privacy) | web search for research and the scout | It "may use certain portions of your query data to improve" its responses | No set period |
+
+So: with the free Gemini tier, assume anything Dory sends to Gemini (captions,
+creator names, the start of web pages, your questions, and the skills and
+eligibility details used for the eligibility check) can be read by Google. Leave
+`LLM_2_API_KEY` empty, or use a paid Gemini key, if that matters for what you save.
+
+### Instagram's rules
+
+Instagram's terms do not allow collecting content by automated means. Dory stays
+on the careful side, but parts of it are a grey area:
+
+- The extension only reads the reel you are looking at when you press Save. It
+  never scrolls, clicks or opens reels by itself. This is the safest way to use Dory.
+- Caption fill-in reads a saved reel's public page once with `yt-dlp` (see above).
+  Turn it off with `DORY_ENRICH=off`.
+- Auto mode (planned, task 3.1) would read captions of reels you watch and send
+  matches by itself. That is closer to automated collection. It will be off by
+  default; leave it off, or remove the extension, to avoid it.
+
+Instagram may limit or block an account it thinks is automated. Use Dory with
+your own account at your own risk.
 
 ## Team
 
