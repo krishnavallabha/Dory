@@ -48,11 +48,14 @@ def _clean_list(values):
 class Settings(BaseModel):
     skills: list[str] = Field(default_factory=list, max_length=50)
     interests: list[str] = Field(default_factory=list, max_length=50)
+    # Words the extension looks for in captions of reels you watch, besides your interests.
+    keywords: list[str] = Field(default_factory=list, max_length=50)
+    auto_match: bool = False
     eligibility_notes: str = Field("", max_length=2000)
     research_daily_limit: int = Field(5, ge=0, le=50)
     providers: list[ProviderChoice] = Field(default_factory=list, max_length=MAX_SLOTS)
 
-    @field_validator("skills", "interests")
+    @field_validator("skills", "interests", "keywords")
     @classmethod
     def tidy(cls, values):
         return _clean_list(values)

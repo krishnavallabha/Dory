@@ -3,7 +3,7 @@ import secrets
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from app import config, db
+from app import config, db, settings
 from app.urls import clean_url
 
 router = APIRouter()
@@ -44,3 +44,15 @@ def capture(body: Capture, response: Response):
         conn.close()
     response.status_code = 201 if created else 200
     return {"id": item_id, "created": created}
+
+
+@router.get("/api/keywords", dependencies=[Depends(require_token)])
+def keywords():
+    """What the extension matches captions against. Nothing else from the profile leaves the backend."""
+    conn = db.connect(config.database_path())
+    try:
+        current = settings.load(conn)
+    finally:
+        conn.close()
+    words = current["keywords"] + [i for i in current["interests"] if i.lower() not in {k.lower() for k in current["keywords"]}]
+    return {"auto_match": current["auto_match"], "keywords": words}
