@@ -76,6 +76,10 @@ providers. Leave `TAVILY_API_KEY` empty to search nothing; only links in the
 caption are then read. The number of items researched per day is set on the
 Settings page.
 
+Questions sent to the Telegram bot (any message without a link, such as "what
+closes this week?") go to the AI providers to be turned into a lookup. The answer
+itself is built from your saved items on your laptop; the items are not sent.
+
 Free tiers may use
 submitted data for training, so check each provider's terms before saving
 anything private.

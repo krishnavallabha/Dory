@@ -218,6 +218,15 @@ def research_failed(conn, item_id, seconds):
         _count_attempt(conn)
 
 
+def researched(conn):
+    """(item, research record) for every finished research."""
+    rows = conn.execute(
+        "SELECT items.*, research.record AS research_record FROM research "
+        "JOIN items ON items.id = research.item_id WHERE research.status = 'done' ORDER BY items.id"
+    )
+    return [(dict(row), json.loads(row["research_record"])) for row in rows]
+
+
 def unalerted(conn):
     """(item, research record) for finished research whose alert has not been sent."""
     rows = conn.execute(
