@@ -103,8 +103,8 @@ equal in every stage.
 ## Before it is reachable from outside or open sourced
 
 - [ ] **B:** Website has a password (needed before it is ever reachable outside the laptop).
-- [ ] **A:** README says auto-capture is a grey area under Instagram's rules and how to switch it off.
-- [ ] **A:** Terms of the free AI providers checked, including use of data for training.
+- [x] **A:** README says auto-capture is a grey area under Instagram's rules and how to switch it off.
+- [x] **A:** Terms of the free AI providers checked, including use of data for training.
 - [ ] **B:** Licence added (MIT suggested).
 - [ ] **Both:** No keys, profile or database in the Git history.
 
