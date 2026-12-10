@@ -1,4 +1,4 @@
-"""Background worker: sorts queued items, then researches jobs and hackathons and sends their alerts.
+"""Background worker: sorts queued items, researches jobs and hackathons, sends their alerts and the morning briefing.
 
 Run from backend/: python -m app.worker
 """
@@ -8,7 +8,7 @@ import time
 
 import httpx
 
-from app import alerts, config, db, eligibility, enrich, research, scout, settings
+from app import alerts, briefing, config, db, eligibility, enrich, research, scout, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -90,7 +90,8 @@ def main():
         while True:
             # Each step on its own, so one failing step does not stop the others.
             for step in (lambda: run_once(conn, client), lambda: run_research(conn, client),
-                         lambda: alerts.run_alerts(conn), lambda: scout.run_daily(conn)):
+                         lambda: alerts.run_alerts(conn), lambda: scout.run_daily(conn),
+                         lambda: briefing.run_daily(conn)):
                 try:
                     step()
                 except Exception:

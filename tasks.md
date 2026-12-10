@@ -82,7 +82,7 @@ equal in every stage.
   *Done when:* the extension uses the new keywords.
 - [x] **3.3 · Daily opportunity scout** (A, 5) — Once a day, checks hackathon sites, career pages and job boards that permit automated access; keeps what matches the profile. No Instagram or X feed reading.
   *Done when:* a run produces matches with no repeats from earlier days.
-- [ ] **3.4 · Morning briefing** (B, 3) — New finds, coming deadlines; remembers past choices.
+- [x] **3.4 · Morning briefing** (B, 3) — New finds, coming deadlines; remembers past choices.
   *Done when:* one short briefing arrives on Telegram each morning while the laptop is running.
 - [x] **3.5 · Questions in Telegram** (A, 3) — For example "what closes this week?".
   *Done when:* answers come only from stored items and only to the owner.

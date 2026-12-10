@@ -44,6 +44,12 @@ CREATE TABLE IF NOT EXISTS research (
 );
 -- One row per research attempt, for the daily limit; rows older than a week are deleted.
 CREATE TABLE IF NOT EXISTS research_attempts (at TEXT NOT NULL DEFAULT (datetime('now')));
+-- What the morning briefing has already told the owner, so it never repeats itself.
+CREATE TABLE IF NOT EXISTS briefed (
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  key     TEXT NOT NULL,
+  PRIMARY KEY (item_id, key)
+);
 """.replace("{sources}", SOURCES.format(name="sources"))
 
 
@@ -52,7 +58,7 @@ def fold(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
 
-SCHEMA_VERSION = 4  # 2 added the settings table, 3 the research table, 4 the scout source
+SCHEMA_VERSION = 5  # 2 added the settings table, 3 the research table, 4 the scout source, 5 the briefed table
 
 
 def connect(path):
@@ -113,6 +119,43 @@ def set_scout_ran_on(conn, day):
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (day,),
         )
+
+
+def briefing_ran_on(conn):
+    row = conn.execute("SELECT value FROM settings WHERE key = 'briefing_last_run'").fetchone()
+    return row["value"] if row else None
+
+
+def set_briefing_ran_on(conn, day):
+    with conn:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES ('briefing_last_run', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (day,),
+        )
+
+
+def new_finds(conn):
+    """Scout finds the briefing has not mentioned yet. A find the owner saved too is left out:
+    it gets its own alert once researched."""
+    rows = conn.execute(
+        "SELECT items.* FROM items "
+        "WHERE EXISTS (SELECT 1 FROM sources WHERE sources.item_id = items.id AND sources.kind = 'scout') "
+        "AND NOT EXISTS (SELECT 1 FROM sources WHERE sources.item_id = items.id AND sources.kind != 'scout') "
+        "AND NOT EXISTS (SELECT 1 FROM briefed WHERE briefed.item_id = items.id AND briefed.key = 'find') "
+        "ORDER BY items.id"
+    )
+    return [dict(row) for row in rows]
+
+
+def is_briefed(conn, item_id, key):
+    return conn.execute("SELECT 1 FROM briefed WHERE item_id = ? AND key = ?", (item_id, key)).fetchone() is not None
+
+
+def mark_briefed(conn, pairs):
+    """Remember (item_id, key) pairs the briefing has told the owner about."""
+    with conn:
+        conn.executemany("INSERT OR IGNORE INTO briefed (item_id, key) VALUES (?, ?)", pairs)
 
 
 def save_item(conn, url, kind, caption="", creator=""):

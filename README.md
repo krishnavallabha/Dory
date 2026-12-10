@@ -87,6 +87,8 @@ that are online, remote or worldwide are still kept. The day is marked as done
 before the scout starts, so a day when the laptop is offline at that moment is
 skipped, not retried.
 
+Each morning (after the hour in `BRIEFING_HOUR`, default 8, once the worker is running) one short Telegram message lists deadlines closing within a week and new scout finds. A deadline is mentioned when it comes into the week and once more at two days or less; a find is mentioned once. Nothing is sent on a day with nothing new. It is built on your laptop from saved items and sends nothing to the AI providers.
+
 Questions sent to the Telegram bot (any message without a link, such as "what
 closes this week?") go to the AI providers to be turned into a lookup. The answer
 itself is built from your saved items on your laptop; the items are not sent.
