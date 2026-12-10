@@ -84,7 +84,7 @@ equal in every stage.
   *Done when:* a run produces matches with no repeats from earlier days.
 - [ ] **3.4 · Morning briefing** (B, 3) — New finds, coming deadlines; remembers past choices.
   *Done when:* one short briefing arrives on Telegram each morning while the laptop is running.
-- [ ] **3.5 · Questions in Telegram** (A, 3) — For example "what closes this week?".
+- [x] **3.5 · Questions in Telegram** (A, 3) — For example "what closes this week?".
   *Done when:* answers come only from stored items and only to the owner.
 
 ## Stage 4 — YouTube

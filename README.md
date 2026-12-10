@@ -87,6 +87,13 @@ that are online, remote or worldwide are still kept. The day is marked as done
 before the scout starts, so a day when the laptop is offline at that moment is
 skipped, not retried.
 
+Questions sent to the Telegram bot (any message without a link, such as "what
+closes this week?") go to the AI providers to be turned into a lookup. The answer
+itself is built from your saved items on your laptop; the items are not sent.
+A mistyped link that is not recognised as a link is sent as a question too.
+Questions about dates and deadlines only cover researched items, so scout finds
+appear there once you save them.
+
 Free tiers may use
 submitted data for training, so check each provider's terms before saving
 anything private.
