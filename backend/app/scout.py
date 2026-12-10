@@ -1,9 +1,9 @@
 """Daily opportunity scout: finds hackathons and jobs that match the owner's profile.
 
-Only sources that offer public APIs or search are used: Devpost, the Greenhouse,
-Lever and Ashby job boards of companies listed in SCOUT_BOARDS, Remotive, and
-Tavily web search. No Instagram or X feeds. Finds are saved already sorted, as
-source "scout", and wait for the morning briefing: they are not researched or
+Only sources whose terms permit automated access are used: the Greenhouse, Lever
+and Ashby job boards of companies listed in SCOUT_BOARDS, Remotive, and Tavily web
+search. Devpost is left out because its terms forbid scripts. No Instagram or X
+feeds. Finds are saved already sorted, as source "scout", and wait for the morning briefing: they are not researched or
 alerted unless the owner saves the same link.
 """
 
@@ -20,8 +20,6 @@ from app.urls import clean_url
 
 log = logging.getLogger(__name__)
 
-DEVPOST = "https://devpost.com/api/hackathons?status[]=open&page={page}"
-DEVPOST_PAGES = 3  # 9 hackathons a page
 BOARDS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs",
     "lever": "https://api.lever.co/v0/postings/{slug}?mode=json&limit=200",
@@ -44,7 +42,7 @@ NOT_FOR_STUDENTS = re.compile(
     r"recruit\w*|counsel|attorney|paralegal|marketing|content reviewer)\b",
     re.IGNORECASE,
 )
-ANYWHERE = ("online", "worldwide", "anywhere", "global")
+ANYWHERE = ("online", "remote", "worldwide", "anywhere", "global")
 
 
 @dataclass
@@ -62,20 +60,6 @@ def _json(url, get):
     if page.status != 200:
         raise ValueError(f"status {page.status}")
     return json.loads(page.text)
-
-
-def devpost(get):
-    finds = []
-    for page in range(1, DEVPOST_PAGES + 1):
-        for h in _json(DEVPOST.format(page=page), get)["hackathons"]:
-            if h.get("invite_only"):
-                continue
-            themes = " ".join(t["name"] for t in h.get("themes", []))
-            where = (h.get("displayed_location") or {}).get("location", "")
-            prize = re.sub(r"<[^>]+>", "", h.get("prize_amount") or "")
-            about = f"{themes} | {where} | {h.get('submission_period_dates', '')} | prizes {prize}"
-            finds.append(Find(h["url"], "hackathon", h["title"], h.get("organization_name") or "", about, where))
-    return finds
 
 
 def board(kind, slug, get):
@@ -167,7 +151,7 @@ def run(conn, get=safe_get, find=_recent, today=None):
     places = places_setting()
     # Company boards first: the owner picked them.
     sources = [(f"{kind}:{slug}", lambda kind=kind, slug=slug: board(kind, slug, get)) for kind, slug in boards_setting()]
-    sources += [("devpost", lambda: devpost(get)), ("remotive", lambda: remotive(get)),
+    sources += [("remotive", lambda: remotive(get)),
                 ("web search", lambda: web(profile["interests"] or profile["skills"], find, today))]
     saved = 0
     for name, gather in sources:
@@ -201,6 +185,7 @@ def run_daily(conn, today=None, **sources):
     if db.scout_ran_on(conn) == today:
         return 0
     # Marked first, so a source that keeps failing is not retried every worker pass.
+    # A day the laptop is offline at this moment is skipped, not retried.
     db.set_scout_ran_on(conn, today)
     saved = run(conn, today=date.fromisoformat(today), **sources)
     log.info("scout saved %s new finds", saved)

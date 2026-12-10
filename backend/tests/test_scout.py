@@ -7,15 +7,9 @@ import pytest
 from app import db, scout, settings
 from app.fetch import Page
 
-DEVPOST_PAGE = {"hackathons": [
-    {"url": "https://aihack.devpost.com/", "title": "AI Builders Hackathon", "organization_name": "Acme",
-     "themes": [{"name": "Machine Learning/AI"}], "displayed_location": {"location": "Online"},
-     "submission_period_dates": "Dec 1 - Jan 20, 2027", "prize_amount": "$<span>10,000</span>", "invite_only": False},
-    {"url": "https://farm.devpost.com/", "title": "Farm Tech Jam", "themes": [{"name": "Agriculture"}]},
-    {"url": "https://secret.devpost.com/", "title": "AI Private Hack", "themes": [], "invite_only": True},
-]}
+PY_JOB = "https://remotive.com/remote-jobs/software-dev/python-dev-1"
 REMOTIVE_JOBS = {"jobs": [
-    {"url": "https://remotive.com/remote-jobs/software-dev/python-dev-1", "title": "Python Developer",
+    {"url": PY_JOB, "title": "Python Developer",
      "company_name": "Globex", "category": "Software Development", "tags": ["django"], "candidate_required_location": "India"},
     {"url": "https://remotive.com/remote-jobs/sales/sales-1", "title": "Sales Lead", "company_name": "Initech", "tags": []},
 ]}
@@ -56,32 +50,28 @@ def urls(conn):
 
 def test_matching_finds_are_saved_sorted(conn, monkeypatch):
     monkeypatch.setenv("SCOUT_BOARDS", "greenhouse:stripe")
-    get = fake_get({"https://devpost.com/": DEVPOST_PAGE, "https://remotive.com/": REMOTIVE_JOBS,
+    get = fake_get({"https://remotive.com/": REMOTIVE_JOBS,
                     "https://boards-api.greenhouse.io/v1/boards/stripe/": GREENHOUSE})
-    assert scout.run(conn, get=get, find=no_search) == 3
-    assert urls(conn) == {
-        "https://aihack.devpost.com/": "hackathon",
-        "https://remotive.com/remote-jobs/software-dev/python-dev-1": "job",
-        "https://stripe.com/jobs/1": "job",
-    }
-    item_id = conn.execute("SELECT id FROM items WHERE url = 'https://aihack.devpost.com/'").fetchone()[0]
+    assert scout.run(conn, get=get, find=no_search) == 2
+    assert urls(conn) == {PY_JOB: "job", "https://stripe.com/jobs/1": "job"}
+    item_id = conn.execute("SELECT id FROM items WHERE url = ?", (PY_JOB,)).fetchone()[0]
     item = db.get_item(conn, item_id)
-    assert item["caption"].splitlines()[0] == "AI Builders Hackathon"
+    assert item["caption"].splitlines()[0] == "Python Developer"
     assert item["status"] == "done" and item["sources"][0]["kind"] == "scout"
-    assert "Machine Learning/AI" in item["caption"] and item["creator"] == "Acme"
+    assert "django" in item["caption"] and item["creator"] == "Globex"
 
 
 def test_finds_wait_for_the_briefing_unless_the_owner_saves_them(conn):
-    get = fake_get({"https://devpost.com/": DEVPOST_PAGE})
+    get = fake_get({"https://remotive.com/": REMOTIVE_JOBS})
     scout.run(conn, get=get, find=no_search)
     assert db.research_due(conn, 10) == []
-    db.save_item(conn, "https://aihack.devpost.com/", "telegram", "")
-    assert [i["url"] for i in db.research_due(conn, 10)] == ["https://aihack.devpost.com/"]
+    db.save_item(conn, PY_JOB, "telegram", "")
+    assert [i["url"] for i in db.research_due(conn, 10)] == [PY_JOB]
 
 
 def test_known_links_are_left_alone(conn):
-    db.save_item(conn, "https://aihack.devpost.com/", "extension", "my caption")
-    assert scout.run(conn, get=fake_get({"https://devpost.com/": DEVPOST_PAGE}), find=no_search) == 0
+    db.save_item(conn, PY_JOB, "extension", "my caption")
+    assert scout.run(conn, get=fake_get({"https://remotive.com/": REMOTIVE_JOBS}), find=no_search) == 0
     assert [s["kind"] for s in db.get_item(conn, 1)["sources"]] == ["extension"]
 
 
@@ -98,25 +88,26 @@ def test_web_search_uses_interests(conn):
                        "machine learning hackathon registration open", "machine learning internship or job opening apply"]
 
 
-def test_a_failing_source_does_not_stop_the_others(conn):
-    get = fake_get({"https://remotive.com/": REMOTIVE_JOBS})  # devpost answers 404
+def test_a_failing_source_does_not_stop_the_others(conn, monkeypatch):
+    monkeypatch.setenv("SCOUT_BOARDS", "greenhouse:stripe")
+    get = fake_get({"https://remotive.com/": REMOTIVE_JOBS})  # the board answers 404
     assert scout.run(conn, get=get, find=no_search) == 1
 
 
 def test_empty_profile_checks_nothing(tmp_path):
     conn = db.connect(str(tmp_path / "t.db"))
-    get = fake_get({"https://devpost.com/": DEVPOST_PAGE})
+    get = fake_get({"https://remotive.com/": REMOTIVE_JOBS})
     assert scout.run(conn, get=get, find=no_search) == 0
     assert get.asked == []
 
 
 def test_runs_once_a_day(conn):
-    get = fake_get({"https://devpost.com/": DEVPOST_PAGE})
+    get = fake_get({"https://remotive.com/": REMOTIVE_JOBS})
     assert scout.run_daily(conn, date(2027, 1, 1), get=get, find=no_search) == 1
     assert scout.run_daily(conn, date(2027, 1, 1), get=get, find=no_search) == 0
-    assert len(get.asked) == scout.DEVPOST_PAGES + 1  # devpost pages and remotive, once
+    assert len(get.asked) == 1  # remotive, once
     scout.run_daily(conn, date(2027, 1, 2), get=get, find=no_search)
-    assert len(get.asked) == 2 * (scout.DEVPOST_PAGES + 1)
+    assert len(get.asked) == 2
 
 
 def test_bad_board_entries_are_ignored(monkeypatch):
@@ -151,9 +142,10 @@ def test_old_database_accepts_scout_sources(tmp_path):
     conn.close()
 
 
-def test_one_source_cannot_crowd_out_the_others(conn):
-    many = {"hackathons": [{"url": f"https://h{n}.devpost.com/", "title": f"AI hack {n}"} for n in range(20)]}
-    get = fake_get({"https://devpost.com/": many, "https://remotive.com/": REMOTIVE_JOBS})
+def test_one_source_cannot_crowd_out_the_others(conn, monkeypatch):
+    monkeypatch.setenv("SCOUT_BOARDS", "greenhouse:stripe")
+    many = {"jobs": [{"absolute_url": f"https://stripe.com/jobs/{n}", "title": f"AI Intern {n}"} for n in range(20)]}
+    get = fake_get({"https://boards-api.greenhouse.io/": many, "https://remotive.com/": REMOTIVE_JOBS})
     assert scout.run(conn, get=get, find=no_search) == scout.PER_SOURCE + 1
 
 
@@ -179,11 +171,11 @@ def test_hackathon_titles_are_not_judged_by_level():
 
 
 @pytest.mark.parametrize("where, kept", [
-    ("Bengaluru, India", True), ("Online", True), ("Worldwide", True), ("", True),
+    ("Bengaluru, India", True), ("Online", True), ("Worldwide", True), ("Remote", True), ("", True),
     ("San Francisco, CA", False), ("USA", False),
 ])
 def test_places_setting(monkeypatch, where, kept):
-    monkeypatch.setenv("SCOUT_PLACES", "India, Remote")
+    monkeypatch.setenv("SCOUT_PLACES", "India")
     find = scout.Find("https://x.example/", "job", "ML Intern", "", "", where)
     assert scout.fits(find, scout.places_setting()) is kept
 
