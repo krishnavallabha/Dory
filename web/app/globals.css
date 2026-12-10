@@ -37,6 +37,8 @@ h1, h2 { font-family: var(--font-head), Georgia, serif; font-weight: 500; letter
 .top { display: flex; align-items: center; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); margin-bottom: 32px; flex-wrap: wrap; }
 .brand { font-family: var(--font-head), Georgia, serif; font-size: 1.6rem; text-decoration: none; margin-right: auto; }
 .top .meta { text-decoration: none; }
+button.linklike { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-size: 0.875rem; }
+button.linklike:hover { color: var(--accent); }
 
 .search { display: flex; gap: 8px; }
 .search input { font: inherit; padding: 8px 12px; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 6px; width: min(260px, 60vw); }

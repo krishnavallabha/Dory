@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getSettings, putSettings } from "@/lib/api";
+import { requireOwner } from "@/lib/guard";
 
 const list = (value: FormDataEntryValue | null) =>
   String(value ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
@@ -21,6 +22,7 @@ function plain(settings: Awaited<ReturnType<typeof getSettings>>) {
 }
 
 export async function saveProfile(formData: FormData) {
+  await requireOwner();
   const current = plain(await getSettings());
   const raw = String(formData.get("research_daily_limit") ?? "").trim();
   // Number("") is 0, which would turn research off, so an empty box keeps the current value.
@@ -37,6 +39,7 @@ export async function saveProfile(formData: FormData) {
 }
 
 export async function saveProviders(formData: FormData) {
+  await requireOwner();
   const current = plain(await getSettings());
   const slots = formData.getAll("slot").map(String);
   const known = new Set(current.providers.map((p) => p.slot));
