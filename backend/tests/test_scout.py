@@ -155,3 +155,38 @@ def test_one_source_cannot_crowd_out_the_others(conn):
     many = {"hackathons": [{"url": f"https://h{n}.devpost.com/", "title": f"AI hack {n}"} for n in range(20)]}
     get = fake_get({"https://devpost.com/": many, "https://remotive.com/": REMOTIVE_JOBS})
     assert scout.run(conn, get=get, find=no_search) == scout.PER_SOURCE + 1
+
+
+@pytest.mark.parametrize("title, kept", [
+    ("Machine Learning Intern", True),
+    ("Software Engineer, New Grad (Python)", True),
+    ("Junior Data Analyst", True),
+    ("Senior Data Engineer", False),
+    ("Sr. Python Developer", False),
+    ("Tech Lead Full-Stack Rails Engineer", False),
+    ("Staff AI Engineer", False),
+    ("Account Executive, AI Sales", False),
+    ("Engineering Manager, AI", False),
+    ("Software Engineer II", False),
+    ("Content Reviewer - United States", False),
+])
+def test_student_level_jobs_only(title, kept):
+    assert scout.fits(scout.Find("https://x.example/", "job", title, "", ""), []) is kept
+
+
+def test_hackathon_titles_are_not_judged_by_level():
+    assert scout.fits(scout.Find("https://x.example/", "hackathon", "Lead the Future Hackathon", "", ""), [])
+
+
+@pytest.mark.parametrize("where, kept", [
+    ("Bengaluru, India", True), ("Online", True), ("Worldwide", True), ("", True),
+    ("San Francisco, CA", False), ("USA", False),
+])
+def test_places_setting(monkeypatch, where, kept):
+    monkeypatch.setenv("SCOUT_PLACES", "India, Remote")
+    find = scout.Find("https://x.example/", "job", "ML Intern", "", "", where)
+    assert scout.fits(find, scout.places_setting()) is kept
+
+
+def test_any_place_when_places_not_set():
+    assert scout.fits(scout.Find("https://x.example/", "job", "ML Intern", "", "", "San Francisco"), scout.places_setting())

@@ -35,6 +35,17 @@ API_BYTES = 30_000_000  # big job boards answer with every description (OpenAI: 
 MAX_FINDS = 30  # new finds saved per day
 PER_SOURCE = 8  # so one big source cannot crowd out the others
 
+# Dory's owner is a student: job titles for experienced staff or for non-technical
+# roles are skipped, even when they name an interest ("Account Executive, AI Sales").
+# shortcut: a fixed word list; move it to the Settings page if the owner's level changes.
+NOT_FOR_STUDENTS = re.compile(
+    r"\b(senior|sr|staff|principal|lead|leader|director|head|manager|vp|vice president|chief|"
+    r"architect|ii|iii|iv|experienced|sales|account executive|account manager|business development|"
+    r"recruit\w*|counsel|attorney|paralegal|marketing|content reviewer)\b",
+    re.IGNORECASE,
+)
+ANYWHERE = ("online", "worldwide", "anywhere", "global")
+
 
 @dataclass
 class Find:
@@ -43,6 +54,7 @@ class Find:
     title: str
     organiser: str
     about: str  # themes, team, location: matched against the profile together with the title
+    where: str = ""  # location as the source gives it; empty when unknown
 
 
 def _json(url, get):
@@ -62,7 +74,7 @@ def devpost(get):
             where = (h.get("displayed_location") or {}).get("location", "")
             prize = re.sub(r"<[^>]+>", "", h.get("prize_amount") or "")
             about = f"{themes} | {where} | {h.get('submission_period_dates', '')} | prizes {prize}"
-            finds.append(Find(h["url"], "hackathon", h["title"], h.get("organization_name") or "", about))
+            finds.append(Find(h["url"], "hackathon", h["title"], h.get("organization_name") or "", about, where))
     return finds
 
 
@@ -72,25 +84,26 @@ def board(kind, slug, get):
     if kind == "greenhouse":
         for j in data["jobs"]:
             where = (j.get("location") or {}).get("name", "")
-            finds.append(Find(j["absolute_url"], "job", j["title"], j.get("company_name") or slug, where))
+            finds.append(Find(j["absolute_url"], "job", j["title"], j.get("company_name") or slug, where, where))
     elif kind == "lever":
         for j in data:
             c = j.get("categories") or {}
             about = f"{c.get('team', '')} | {c.get('commitment', '')} | {c.get('location', '')}"
-            finds.append(Find(j["hostedUrl"], "job", j["text"], slug, about))
+            finds.append(Find(j["hostedUrl"], "job", j["text"], slug, about, c.get("location", "")))
     else:
         for j in data["jobs"]:
             if j.get("isListed") is False:
                 continue
             about = f"{j.get('department', '')} | {j.get('employmentType', '')} | {j.get('location', '')}"
-            finds.append(Find(j["jobUrl"], "job", j["title"], slug, about))
+            finds.append(Find(j["jobUrl"], "job", j["title"], slug, about, str(j.get("location") or "")))
     return finds
 
 
 def remotive(get):
     return [
         Find(j["url"], "job", j["title"], j.get("company_name", ""),
-             f"{j.get('category', '')} | {' '.join(j.get('tags') or [])} | remote: {j.get('candidate_required_location', '')}")
+             f"{j.get('category', '')} | {' '.join(j.get('tags') or [])} | remote: {j.get('candidate_required_location', '')}",
+             j.get("candidate_required_location") or "")
         for j in _json(REMOTIVE, get)["jobs"]
     ]
 
@@ -121,6 +134,19 @@ def boards_setting():
     return pairs
 
 
+def places_setting():
+    """SCOUT_PLACES, e.g. "India, Bengaluru". Empty: any place."""
+    return [p.strip().casefold() for p in config.get("SCOUT_PLACES").split(",") if p.strip()]
+
+
+def fits(find, places):
+    """False for jobs meant for experienced staff or non-technical roles, and for finds in other places."""
+    if find.type == "job" and NOT_FOR_STUDENTS.search(find.title):
+        return False
+    where = find.where.casefold()
+    return not (places and where and not any(p in where for p in (*places, *ANYWHERE)))
+
+
 def matches(find, terms):
     text = f"{find.title} | {find.about}".casefold()
     return any(re.search(rf"(?<!\w){re.escape(term.casefold())}(?!\w)", text) for term in terms)
@@ -138,6 +164,7 @@ def run(conn, get=safe_get, find=_recent, today=None):
         log.info("scout skipped: add skills or interests on the Settings page")
         return 0
     today = today or date.today()
+    places = places_setting()
     # Company boards first: the owner picked them.
     sources = [(f"{kind}:{slug}", lambda kind=kind, slug=slug: board(kind, slug, get)) for kind, slug in boards_setting()]
     sources += [("devpost", lambda: devpost(get)), ("remotive", lambda: remotive(get)),
@@ -155,7 +182,7 @@ def run(conn, get=safe_get, find=_recent, today=None):
                 return saved
             if from_source >= PER_SOURCE:
                 break
-            if not matches(f, terms):
+            if not (fits(f, places) and matches(f, terms)):
                 continue
             try:
                 url = clean_url(f.url)
