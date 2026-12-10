@@ -83,7 +83,7 @@ def check_url(url, resolve=socket.getaddrinfo):
     return parts, sorted(addresses)[0]
 
 
-def safe_get(url, client=None, resolve=socket.getaddrinfo):
+def safe_get(url, client=None, resolve=socket.getaddrinfo, max_bytes=MAX_BYTES):
     """GET a public page and return a Page. Raises Blocked or httpx.HTTPError."""
     own_client = client is None
     client = client or httpx.Client(timeout=TIMEOUT)
@@ -110,8 +110,8 @@ def safe_get(url, client=None, resolve=socket.getaddrinfo):
                 body = bytearray()
                 for chunk in response.iter_bytes():
                     body += chunk
-                    if len(body) >= MAX_BYTES:
-                        del body[MAX_BYTES:]
+                    if len(body) >= max_bytes:
+                        del body[max_bytes:]
                         break
                 encoding = response.charset_encoding or "utf-8"
                 return Page(
