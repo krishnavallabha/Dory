@@ -129,7 +129,15 @@ def read_page(page):
 
 
 def search(query, client=None):
-    """Up to MAX_PAGES result links from Tavily, or [] without a key or on any error."""
+    """Result links from Tavily, or [] without a key or on any error."""
+    return [r["url"] for r in tavily(query, client)]
+
+
+def tavily(query, client=None, **options):
+    """Tavily results with a url (and title and content), or [] without a key or on any error.
+
+    options are extra Tavily search fields, such as time_range="month".
+    """
     key = config.get("TAVILY_API_KEY")
     if not key:
         return []
@@ -140,10 +148,10 @@ def search(query, client=None):
             TAVILY_URL,
             headers={"Authorization": f"Bearer {key}"},
             json={"query": query[:400], "max_results": SEARCH_RESULTS, "search_depth": "basic",
-                  "exclude_domains": list(SOCIAL)},
+                  "exclude_domains": list(SOCIAL), **options},
         )
         response.raise_for_status()
-        return [r["url"] for r in response.json()["results"] if isinstance(r.get("url"), str)]
+        return [r for r in response.json()["results"] if isinstance(r.get("url"), str)]
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
         log.warning("search failed: %s", type(error).__name__)
         return []

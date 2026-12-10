@@ -9,7 +9,7 @@ import time
 
 import httpx
 
-from app import config, db
+from app import config, db, questions
 from app.urls import clean_url
 
 log = logging.getLogger(__name__)
@@ -21,8 +21,8 @@ TRAILING = ".,;:!?)]}'\""
 MAX_CAPTION = 5000
 
 
-def handle_update(conn, update, owner_chat_id):
-    """Save the links in one update. Returns (chat_id, reply text), or None to stay silent."""
+def handle_update(conn, update, owner_chat_id, ask=None):
+    """Save the links in one update, or answer a question. Returns (chat_id, reply text), or None to stay silent."""
     message = update.get("message")
     if not message:
         return None
@@ -46,7 +46,11 @@ def handle_update(conn, update, owner_chat_id):
             pass
     urls = list(dict.fromkeys(urls))
     if not urls:
-        return chat_id, "No link found."
+        if text.strip().startswith("/"):  # /start, /help
+            return chat_id, questions.HELP
+        if not text.strip():
+            return chat_id, "No link found."
+        return chat_id, (ask or questions.answer)(conn, text.strip())
 
     created = [db.save_item(conn, url, "telegram", caption)[1] for url in urls]
     if len(urls) > 1:

@@ -153,9 +153,9 @@ def test_redirect_loop_stops():
     assert len(calls) == fetch.MAX_REDIRECTS + 1
 
 
-def test_big_body_is_cut(monkeypatch):
-    monkeypatch.setattr(fetch, "MAX_BYTES", 10)
-    page = safe_get("https://big.example/", client_for(lambda r: ok_page("x" * 1000)), resolve=resolver({"big.example": [PUBLIC]}))
+def test_big_body_is_cut():
+    page = safe_get("https://big.example/", client_for(lambda r: ok_page("x" * 1000)),
+                    resolve=resolver({"big.example": [PUBLIC]}), max_bytes=10)
     assert page.text == "x" * 10
 
 

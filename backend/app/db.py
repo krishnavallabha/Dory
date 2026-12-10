@@ -4,6 +4,15 @@ import unicodedata
 
 TYPES = ("job", "hackathon", "movie", "video", "other")
 
+SOURCES = """CREATE TABLE IF NOT EXISTS {name} (
+  id          INTEGER PRIMARY KEY,
+  item_id     INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('extension','telegram','instagram_dm','scout')),
+  caption     TEXT NOT NULL DEFAULT '',
+  creator     TEXT NOT NULL DEFAULT '',
+  received_at TEXT NOT NULL DEFAULT (datetime('now'))
+);"""
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS items (
   id              INTEGER PRIMARY KEY,
@@ -17,14 +26,7 @@ CREATE TABLE IF NOT EXISTS items (
   created_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS sources (
-  id          INTEGER PRIMARY KEY,
-  item_id     INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-  kind        TEXT NOT NULL CHECK (kind IN ('extension','telegram','instagram_dm')),
-  caption     TEXT NOT NULL DEFAULT '',
-  creator     TEXT NOT NULL DEFAULT '',
-  received_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+{sources}
 
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -42,7 +44,7 @@ CREATE TABLE IF NOT EXISTS research (
 );
 -- One row per research attempt, for the daily limit; rows older than a week are deleted.
 CREATE TABLE IF NOT EXISTS research_attempts (at TEXT NOT NULL DEFAULT (datetime('now')));
-"""
+""".replace("{sources}", SOURCES.format(name="sources"))
 
 
 def fold(text):
@@ -50,7 +52,7 @@ def fold(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
 
-SCHEMA_VERSION = 3  # 2 added the settings table, 3 the research table
+SCHEMA_VERSION = 4  # 2 added the settings table, 3 the research table, 4 the scout source
 
 
 def connect(path):
@@ -64,9 +66,53 @@ def connect(path):
     conn.execute("PRAGMA busy_timeout = 5000")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
+    _allow_scout_source(conn)
     # Bump SCHEMA_VERSION and add a migration step here when a table must change.
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return conn
+
+
+def _allow_scout_source(conn):
+    """Version 4: older databases rebuild sources so its kind may be 'scout'."""
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'sources'").fetchone()[0]
+    if "'scout'" in sql:
+        return
+    with conn:  # nothing references sources, so it can be rebuilt in place
+        conn.execute(SOURCES.format(name="sources_new"))
+        conn.execute("INSERT INTO sources_new SELECT id, item_id, kind, caption, creator, received_at FROM sources")
+        conn.execute("DROP TABLE sources")
+        conn.execute("ALTER TABLE sources_new RENAME TO sources")
+
+
+def save_find(conn, url, type, caption, creator):
+    """Save a scout find, already sorted. Returns True if the link is new; known links are left alone."""
+    with conn:
+        cursor = conn.execute(
+            "INSERT INTO items (url, type, status, caption, creator) VALUES (?, ?, 'done', ?, ?) "
+            "ON CONFLICT(url) DO NOTHING",
+            (url, type, caption, creator),
+        )
+        if cursor.rowcount != 1:
+            return False
+        conn.execute(
+            "INSERT INTO sources (item_id, kind, caption, creator) VALUES (?, 'scout', ?, ?)",
+            (cursor.lastrowid, caption, creator),
+        )
+    return True
+
+
+def scout_ran_on(conn):
+    row = conn.execute("SELECT value FROM settings WHERE key = 'scout_last_run'").fetchone()
+    return row["value"] if row else None
+
+
+def set_scout_ran_on(conn, day):
+    with conn:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES ('scout_last_run', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (day,),
+        )
 
 
 def save_item(conn, url, kind, caption="", creator=""):
@@ -168,13 +214,17 @@ MAX_RESEARCH_TRIES = 3
 
 
 def research_due(conn, limit):
-    """Jobs and hackathons not yet researched, or whose failed research may be tried again."""
+    """Jobs and hackathons not yet researched, or whose failed research may be tried again.
+
+    Scout finds wait for the morning briefing: only links the owner saved are researched.
+    """
     if limit <= 0:
         return []
     rows = conn.execute(
         "SELECT items.* , research.attempts AS research_attempts FROM items "
         "LEFT JOIN research ON research.item_id = items.id "
-        "WHERE items.type IN ('job','hackathon') AND ("
+        "WHERE items.type IN ('job','hackathon') "
+        "AND EXISTS (SELECT 1 FROM sources WHERE sources.item_id = items.id AND sources.kind != 'scout') AND ("
         "  research.item_id IS NULL OR (research.status = 'failed' AND research.attempts < ? "
         "  AND research.next_attempt_at <= datetime('now'))) "
         "ORDER BY items.id LIMIT ?",
@@ -216,6 +266,15 @@ def research_failed(conn, item_id, seconds):
             (item_id, f"+{int(seconds)} seconds"),
         )
         _count_attempt(conn)
+
+
+def researched(conn):
+    """(item, research record) for every finished research."""
+    rows = conn.execute(
+        "SELECT items.*, research.record AS research_record FROM research "
+        "JOIN items ON items.id = research.item_id WHERE research.status = 'done' ORDER BY items.id"
+    )
+    return [(dict(row), json.loads(row["research_record"])) for row in rows]
 
 
 def unalerted(conn):

@@ -67,10 +67,22 @@ def test_several_links(conn):
     assert {item["url"] for item in db.list_items(conn)} == {REEL, "https://example.com/job"}
 
 
-@pytest.mark.parametrize("text", ["hello", "ftp://example.com", ""])
-def test_no_link(conn, text):
-    assert handle_update(conn, update(text), OWNER) == (111, "No link found.")
+def test_no_text_no_link(conn):
+    assert handle_update(conn, update(""), OWNER) == (111, "No link found.")
     assert db.list_items(conn) == []
+
+
+@pytest.mark.parametrize("text", ["what closes this week?", "ftp://example.com"])
+def test_text_without_a_link_is_a_question(conn, text):
+    asked = []
+    reply = handle_update(conn, update(text), OWNER, ask=lambda c, q: asked.append(q) or "answer")
+    assert reply == (111, "answer") and asked == [text]
+    assert db.list_items(conn) == []
+
+
+def test_start_command_gets_help_without_the_ai(conn):
+    reply = handle_update(conn, update("/start"), OWNER, ask=lambda c, q: pytest.fail("asked the AI"))
+    assert "what closes this week?" in reply[1]
 
 
 def test_not_a_message(conn):
