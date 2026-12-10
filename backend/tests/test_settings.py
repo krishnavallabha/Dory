@@ -160,7 +160,7 @@ def test_unreadable_saved_settings_fall_back_to_defaults(client, tmp_path):
 
 
 def test_keywords_and_switch_are_saved(client):
-    assert client.get("/api/settings").json()["auto_match"] is True
+    assert client.get("/api/settings").json()["auto_match"] is False
     new = body(keywords=["hackathon", " hackathon ", "Internship"], auto_match=False)
     assert client.put("/api/settings", json=new).status_code == 200
     data = client.get("/api/settings").json()

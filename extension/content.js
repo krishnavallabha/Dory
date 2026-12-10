@@ -125,7 +125,7 @@ button.addEventListener("click", async () => {
 // screen for WATCHED_TICKS checks in a row. Each reel is looked at once per page load.
 const CHECK_MS = 2000;
 const WATCHED_TICKS = 2;
-const KEYWORDS_MS = 5 * 60 * 1000;
+const KEYWORDS_MS = 30 * 1000;
 
 let wanted = { auto_match: false, keywords: [] };
 let lastAsked = 0;

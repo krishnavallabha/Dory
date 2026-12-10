@@ -50,7 +50,7 @@ class Settings(BaseModel):
     interests: list[str] = Field(default_factory=list, max_length=50)
     # Words the extension looks for in captions of reels you watch, besides your interests.
     keywords: list[str] = Field(default_factory=list, max_length=50)
-    auto_match: bool = True
+    auto_match: bool = False
     eligibility_notes: str = Field("", max_length=2000)
     research_daily_limit: int = Field(5, ge=0, le=50)
     providers: list[ProviderChoice] = Field(default_factory=list, max_length=MAX_SLOTS)

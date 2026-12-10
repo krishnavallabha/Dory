@@ -71,8 +71,9 @@ async function Forms({ searchParams }: { searchParams: Promise<{ saved?: string;
       <h2>Auto-saving reels</h2>
       <p className="sub">
         The browser extension can save a reel by itself when its caption has one of these words
-        (your interests count too). It only reads the page, never scrolls or clicks. It takes
-        effect the next time Instagram is opened.
+        (your interests count too). It only reads the page, never scrolls or clicks. Changes
+        reach open Instagram tabs within a minute. It only checks the reel a page was first
+        opened on: it never guesses a caption, so reels you scroll to afterwards are not saved.
       </p>
       <form action={saveKeywords} className="stack">
         <label className="row">
