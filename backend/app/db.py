@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS research (
   alerted_at      TEXT,
   researched_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Dates already added to Google Calendar, or asked about in Telegram (see gcal.py).
+CREATE TABLE IF NOT EXISTS calendar_events (
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  label   TEXT NOT NULL,
+  day     TEXT NOT NULL,
+  status  TEXT NOT NULL CHECK (status IN ('added','asked')),
+  PRIMARY KEY (item_id, label, day)
+);
 -- One row per research attempt, for the daily limit; rows older than a week are deleted.
 CREATE TABLE IF NOT EXISTS research_attempts (at TEXT NOT NULL DEFAULT (datetime('now')));
 """.replace("{sources}", SOURCES.format(name="sources"))
