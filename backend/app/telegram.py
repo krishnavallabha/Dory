@@ -9,7 +9,7 @@ import time
 
 import httpx
 
-from app import config, db, questions
+from app import config, db, moods, questions
 from app.urls import clean_url
 
 log = logging.getLogger(__name__)
@@ -46,6 +46,11 @@ def handle_update(conn, update, owner_chat_id, ask=None):
             pass
     urls = list(dict.fromkeys(urls))
     if not urls:
+        words = text.split()
+        if words and re.fullmatch(r"/mood(@\w+)?", words[0]):
+            if len(words) == 3 and words[1].isdigit():
+                return chat_id, moods.change(conn, int(words[1]), words[2])
+            return chat_id, f"Change a song's mood with /mood <item number> <mood>. Moods: {', '.join(moods.MOODS)}."
         if text.strip().startswith("/"):  # /start, /help
             return chat_id, questions.HELP
         if not text.strip():

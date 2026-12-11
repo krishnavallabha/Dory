@@ -1,4 +1,5 @@
-"""Background worker: sorts queued items, researches jobs and hackathons, sends their alerts and the morning briefing.
+"""Background worker: sorts queued items, researches jobs and hackathons, sends their alerts and the morning briefing,
+and tags songs with a mood.
 
 Run from backend/: python -m app.worker
 """
@@ -8,7 +9,7 @@ import time
 
 import httpx
 
-from app import alerts, briefing, config, db, eligibility, enrich, research, scout, settings
+from app import alerts, briefing, config, db, eligibility, enrich, moods, research, scout, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -82,6 +83,22 @@ def run_research(conn, client=None, **sources):
     return done
 
 
+def run_moods(conn, client=None):
+    """Tag sorted videos that are songs with a mood. Returns how many were checked."""
+    done = 0
+    for item in db.mood_due(conn):
+        try:
+            song, mood, sure = moods.tag_item(item, client)
+        except AllProvidersFailed as error:
+            delay = retry_delay(item["mood_tries"] or 0)
+            log.warning("mood of item %s failed, waits %ss: %s", item["id"], delay, error)
+            db.mood_failed(conn, item["id"], delay)
+            continue
+        db.save_mood(conn, item["id"], song, mood, sure)
+        done += 1
+    return done
+
+
 def main():
     logging.basicConfig(level=logging.INFO)
     conn = db.connect(config.database_path())
@@ -91,7 +108,8 @@ def main():
             # Each step on its own, so one failing step does not stop the others.
             for step in (lambda: run_once(conn, client), lambda: run_research(conn, client),
                          lambda: alerts.run_alerts(conn), lambda: scout.run_daily(conn),
-                         lambda: briefing.run_daily(conn)):
+                         lambda: briefing.run_daily(conn), lambda: run_moods(conn, client),
+                         lambda: moods.ask_unsure(conn)):
                 try:
                     step()
                 except Exception:
