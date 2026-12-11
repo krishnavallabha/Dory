@@ -106,7 +106,7 @@ equal in every stage.
 - [x] **A:** README says auto-capture is a grey area under Instagram's rules and how to switch it off.
 - [x] **A:** Terms of the free AI providers checked, including use of data for training.
 - [ ] **B:** Licence added (MIT suggested).
-- [ ] **Both:** No keys, profile or database in the Git history.
+- [x] **Both:** No keys, profile or database in the Git history. *(A checked all branches on 11 Dec 2026; check again just before going public.)*
 
 ## Later
 
