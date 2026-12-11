@@ -67,12 +67,19 @@ def _access_token(client):
     response = client.post(TOKEN_URL, data={
         "client_id": config.get("GOOGLE_CLIENT_ID"), "client_secret": config.get("GOOGLE_CLIENT_SECRET"),
         "refresh_token": config.get("GOOGLE_REFRESH_TOKEN"), "grant_type": "refresh_token"})
+    if response.status_code in (400, 401, 403):  # revoked or wrong refresh token or client
+        raise GoogleRefused(f"Google refused the login ({response.status_code})")
     response.raise_for_status()
     return response.json()["access_token"]
 
 
-def add_event(item, record, label, day, client):
-    """Create the entry. A copy that already exists counts as success."""
+class GoogleRefused(Exception):
+    """Google refused the login or the request for every entry (401/403): stop this pass."""
+
+
+def add_event(item, record, label, day, client, token=None):
+    """Create the entry. A copy that already exists counts as success.
+    Pass a token to reuse one; otherwise a fresh one is fetched."""
     when = date.fromisoformat(day)
     body = {
         "id": event_id(item["id"], label, day),
@@ -82,9 +89,11 @@ def add_event(item, record, label, day, client):
         "end": {"date": (when + timedelta(days=1)).isoformat()},
         "reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": m} for m in REMINDERS]},
     }
-    response = client.post(EVENTS_URL, json=body, headers={"Authorization": f"Bearer {_access_token(client)}"})
+    response = client.post(EVENTS_URL, json=body, headers={"Authorization": f"Bearer {token or _access_token(client)}"})
     if response.status_code == 409:
         return True
+    if response.status_code in (401, 403):
+        raise GoogleRefused(f"Google answered {response.status_code}")
     response.raise_for_status()
     return True
 
@@ -119,6 +128,7 @@ def run_calendar(conn, send=None, client=None, today=None):
     own = client is None
     client = client or httpx.Client(timeout=20)
     added = 0
+    token = None
     try:
         for item, record in _researched_items(conn):
             if item["type"] not in ("job", "hackathon"):
@@ -129,7 +139,15 @@ def run_calendar(conn, send=None, client=None, today=None):
                 if (label, day) in known:
                     continue
                 if is_official(fact, record):
-                    add_event(item, record, label, day, client)
+                    try:
+                        token = token or _access_token(client)
+                        add_event(item, record, label, day, client, token)
+                    except GoogleRefused as error:
+                        log.warning("calendar stopped: %s", error)
+                        return added
+                    except httpx.HTTPError as error:
+                        log.warning("calendar entry for item %s failed: %s", item["id"], type(error).__name__)
+                        continue  # leave it unremembered so a later pass retries just this one
                     _remember(conn, item["id"], label, day, "added")
                     added += 1
                 else:
@@ -159,19 +177,34 @@ def add_asked(conn, item_id, client=None, today=None):
     if not row:
         return "No researched item with that number."
     item, record = dict(row), json.loads(row["research_record"])
-    asked = [(label, day) for (label, day), status in _known(conn, item_id).items() if status == "asked"]
+    today = today or date.today()
+    asked = [(label, day) for (label, day), status in _known(conn, item_id).items()
+             if status == "asked" and date.fromisoformat(day) >= today]
     if not asked:
         return "Nothing waiting to be added for that item."
     own = client is None
     client = client or httpx.Client(timeout=20)
+    added, failed = 0, 0
     try:
+        token = _access_token(client)
         for label, day in asked:
-            add_event(item, record, label, day, client)
+            try:
+                add_event(item, record, label, day, client, token)
+            except httpx.HTTPError as error:
+                log.warning("calendar add failed: %s", type(error).__name__)
+                failed += 1
+                continue
             _remember(conn, item_id, label, day, "added")
+            added += 1
+    except GoogleRefused as error:
+        log.warning("calendar refused: %s", error)
+        return "Google refused the request. Run scripts/google_login.py again and check the Calendar API is enabled."
     except httpx.HTTPError as error:
         log.warning("calendar add failed: %s", type(error).__name__)
         return "Couldn't reach Google Calendar. Try again in a bit."
     finally:
         if own:
             client.close()
-    return f"Added {len(asked)} date(s) to your calendar."
+    if failed:
+        return f"Added {added} date(s); {failed} failed. Send the command again to retry."
+    return f"Added {added} date(s) to your calendar."

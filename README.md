@@ -55,6 +55,17 @@ cp .env.example .env      # fill in local values
 docker compose up
 ```
 
+## Google Calendar (optional)
+
+Dory can add the deadline, start and end dates it researched for jobs and hackathons to your Google Calendar. Dates taken from the organiser's own page are added automatically, with reminders 3 days and 1 day before. Other dates are asked about in Telegram first; reply `/calendar <item number>` to add them.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+2. Create an OAuth client of type **Desktop app**. Put its values in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+3. From `backend/`, run `python scripts/google_login.py`. Sign in on Google's own page in the browser that opens; it asks only for permission to create calendar entries.
+4. Paste the printed token into `.env` as `GOOGLE_REFRESH_TOKEN`.
+
+With the three `GOOGLE_*` values empty, nothing is added. If Google starts refusing (token revoked, API not enabled), the worker logs it and skips calendar entries until you fix it. Each entry holds the item's title and links, so see the provider table below.
+
 ## Privacy
 
 Dory runs on your own laptop, but to sort a saved item it sends the item's
@@ -87,6 +98,8 @@ that are online, remote or worldwide are still kept. The day is marked as done
 before the scout starts, so a day when the laptop is offline at that moment is
 skipped, not retried.
 
+Each morning (after the hour in `BRIEFING_HOUR`, default 8, once the worker is running) one short Telegram message lists deadlines closing within a week and new scout finds. A deadline is mentioned when it comes into the week and once more at two days or less; a find is mentioned once. Nothing is sent on a day with nothing new. It is built on your laptop from saved items and sends nothing to the AI providers.
+
 Questions sent to the Telegram bot (any message without a link, such as "what
 closes this week?") go to the AI providers to be turned into a lookup. The answer
 itself is built from your saved items on your laptop; the items are not sent.
@@ -104,6 +117,7 @@ Checked on 10 December 2026. Terms change, so read them again before relying on 
 | [Google Gemini, free tier](https://aistudio.google.com/docs/terms) | the same, as the second provider | **Yes.** Unpaid use may be used to improve Google's products, and human reviewers may read it | No period stated |
 | Google Gemini, paid tier | — | No | A limited period, for abuse checks only |
 | [Tavily](https://tavily.com/privacy) | web search for research and the scout | It "may use certain portions of your query data to improve" its responses | No set period |
+| [Google Calendar](https://policies.google.com/privacy) | calendar entries for researched dates | Not used for training by this app; Google handles it under its own privacy policy | Until you delete the entry. Each entry holds the item's title and its links (the organiser's page and your saved post). |
 
 So: with the free Gemini tier, assume anything Dory sends to Gemini (captions,
 creator names, the start of web pages, your questions, and the skills and
