@@ -58,6 +58,18 @@ CREATE TABLE IF NOT EXISTS briefed (
   key     TEXT NOT NULL,
   PRIMARY KEY (item_id, key)
 );
+-- Mood of a saved song (moods.py). checked is 0 until the AI has answered; song is NULL
+-- when the item is not a song. sure is 1 when the AI was sure or the owner chose.
+CREATE TABLE IF NOT EXISTS moods (
+  item_id  INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+  checked  INTEGER NOT NULL DEFAULT 0,
+  song     TEXT,
+  mood     TEXT,
+  sure     INTEGER NOT NULL DEFAULT 0,
+  asked    INTEGER NOT NULL DEFAULT 0,
+  tries    INTEGER NOT NULL DEFAULT 0,
+  next_try TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """.replace("{sources}", SOURCES.format(name="sources"))
 
 
@@ -66,7 +78,7 @@ def fold(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
 
-SCHEMA_VERSION = 5  # 2 added the settings table, 3 the research table, 4 the scout source, 5 the briefed table
+SCHEMA_VERSION = 6  # 2 added the settings table, 3 the research table, 4 the scout source, 5 the briefed table, 6 the moods table
 
 
 def connect(path):
@@ -202,6 +214,8 @@ def get_item(conn, item_id):
     item["research"] = None
     if research is not None:
         item["research"] = {**dict(research), "record": json.loads(research["record"])}
+    song = conn.execute("SELECT song, mood, sure FROM moods WHERE item_id = ? AND song IS NOT NULL", (item_id,)).fetchone()
+    item["song"] = dict(song) if song else None
     return item
 
 
@@ -341,3 +355,55 @@ def unalerted(conn):
 def mark_alerted(conn, item_id):
     with conn:
         conn.execute("UPDATE research SET alerted_at = datetime('now') WHERE item_id = ?", (item_id,))
+
+
+def mood_due(conn, limit=20):
+    """Sorted videos whose mood has not been checked, or whose failed check may be tried again."""
+    rows = conn.execute(
+        "SELECT items.*, moods.tries AS mood_tries FROM items LEFT JOIN moods ON moods.item_id = items.id "
+        "WHERE items.type = 'video' AND items.status = 'done' "
+        "AND (moods.item_id IS NULL OR (moods.checked = 0 AND moods.next_try <= datetime('now'))) "
+        "ORDER BY items.id LIMIT ?",
+        (limit,),
+    )
+    return [dict(row) for row in rows]
+
+
+def save_mood(conn, item_id, song, mood, sure):
+    with conn:
+        conn.execute(
+            "INSERT INTO moods (item_id, checked, song, mood, sure) VALUES (?, 1, ?, ?, ?) "
+            "ON CONFLICT(item_id) DO UPDATE SET checked = 1, song = excluded.song, "
+            "mood = excluded.mood, sure = excluded.sure",
+            (item_id, song, mood, int(sure)),
+        )
+
+
+def mood_failed(conn, item_id, seconds):
+    with conn:
+        conn.execute(
+            "INSERT INTO moods (item_id, tries, next_try) VALUES (?, 1, datetime('now', ?)) "
+            "ON CONFLICT(item_id) DO UPDATE SET tries = tries + 1, next_try = excluded.next_try",
+            (item_id, f"+{int(seconds)} seconds"),
+        )
+
+
+def unasked_moods(conn):
+    rows = conn.execute(
+        "SELECT * FROM moods WHERE song IS NOT NULL AND sure = 0 AND asked = 0 ORDER BY item_id"
+    )
+    return [dict(row) for row in rows]
+
+
+def mark_mood_asked(conn, item_id):
+    with conn:
+        conn.execute("UPDATE moods SET asked = 1 WHERE item_id = ?", (item_id,))
+
+
+def set_mood(conn, item_id, mood):
+    """The owner's choice. Returns False if the item is not a known song."""
+    with conn:
+        cursor = conn.execute(
+            "UPDATE moods SET mood = ?, sure = 1 WHERE item_id = ? AND song IS NOT NULL", (mood, item_id)
+        )
+    return cursor.rowcount > 0

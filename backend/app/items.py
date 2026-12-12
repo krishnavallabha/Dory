@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 
-from app import config, db
+from app import config, db, moods
 
 router = APIRouter()
 
@@ -31,3 +32,22 @@ def get_item(item_id: int):
     if item is None:
         raise HTTPException(404, "no such item")
     return item
+
+
+class Mood(BaseModel):
+    mood: str
+
+
+@router.put("/api/items/{item_id}/mood")
+def set_mood(item_id: int, body: Mood):
+    mood = body.mood.strip().lower()
+    if mood not in moods.MOODS:
+        raise HTTPException(422, f"mood must be one of: {', '.join(moods.MOODS)}")
+    conn = open_db()
+    try:
+        changed = db.set_mood(conn, item_id, mood)
+    finally:
+        conn.close()
+    if not changed:
+        raise HTTPException(404, "no song with that id")
+    return {"item_id": item_id, "mood": mood}

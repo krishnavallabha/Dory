@@ -95,6 +95,7 @@ equal in every stage.
   *Done when:* Dory can create a playlist and add a video.
 - [ ] **4.2 · Mood playlists** (A, 5) — Songs saved from YouTube or named on a reel get a mood tag the owner can change. If the match is unsure, ask.
   *Done when:* a song lands in the right playlist once, and changing its mood moves it.
+  *Mood tagging done (A); playlists wait for 4.1.*
 - [ ] **4.3 · "To watch" shelf** (B, 4) — Extension records progress for saved videos watched in the laptop browser. Watched-on-phone videos can be marked done in Telegram.
   *Done when:* progress updates, and done videos leave the shelf.
 - [ ] **4.4 · Finish-watching reminders** (A, 1) — In the morning briefing.
@@ -106,7 +107,7 @@ equal in every stage.
 - [x] **A:** README says auto-capture is a grey area under Instagram's rules and how to switch it off.
 - [x] **A:** Terms of the free AI providers checked, including use of data for training.
 - [ ] **B:** Licence added (MIT suggested).
-- [ ] **Both:** No keys, profile or database in the Git history.
+- [x] **Both:** No keys, profile or database in the Git history. *(A checked all branches on 11 Dec 2026; check again just before going public.)*
 
 ## Later
 
