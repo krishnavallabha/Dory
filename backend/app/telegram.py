@@ -9,7 +9,7 @@ import time
 
 import httpx
 
-from app import config, db, moods, questions
+from app import config, db, gcal, moods, questions
 from app.urls import clean_url
 
 log = logging.getLogger(__name__)
@@ -46,6 +46,9 @@ def handle_update(conn, update, owner_chat_id, ask=None):
             pass
     urls = list(dict.fromkeys(urls))
     if not urls:
+        command = re.fullmatch(r"/calendar\s+(\d+)", text.strip())
+        if command:
+            return chat_id, gcal.add_asked(conn, int(command.group(1)))
         words = text.split()
         if words and re.fullmatch(r"/mood(@\w+)?", words[0]):
             if len(words) == 3 and words[1].isdigit():

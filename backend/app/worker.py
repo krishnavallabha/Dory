@@ -9,7 +9,7 @@ import time
 
 import httpx
 
-from app import alerts, briefing, config, db, eligibility, enrich, moods, research, scout, settings
+from app import alerts, briefing, config, db, eligibility, enrich, gcal, moods, research, scout, settings
 from app.router import AllProvidersFailed
 from app.sorting import sort_item
 
@@ -107,9 +107,9 @@ def main():
         while True:
             # Each step on its own, so one failing step does not stop the others.
             for step in (lambda: run_once(conn, client), lambda: run_research(conn, client),
-                         lambda: alerts.run_alerts(conn), lambda: scout.run_daily(conn),
-                         lambda: briefing.run_daily(conn), lambda: run_moods(conn, client),
-                         lambda: moods.ask_unsure(conn)):
+                         lambda: alerts.run_alerts(conn), lambda: gcal.run_calendar(conn),
+                         lambda: scout.run_daily(conn), lambda: briefing.run_daily(conn),
+                         lambda: run_moods(conn, client), lambda: moods.ask_unsure(conn)):
                 try:
                     step()
                 except Exception:
