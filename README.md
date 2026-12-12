@@ -64,7 +64,7 @@ Dory can add the deadline, start and end dates it researched for jobs and hackat
 3. From `backend/`, run `python scripts/google_login.py`. Sign in on Google's own page in the browser that opens; it asks only for permission to create calendar entries.
 4. Paste the printed token into `.env` as `GOOGLE_REFRESH_TOKEN`.
 
-With the three `GOOGLE_*` values empty, nothing is added. If Google starts refusing (token revoked, API not enabled), the worker logs it and skips calendar entries until you fix it. Each entry holds the item's title and links, so see the provider table below.
+With the three `GOOGLE_*` values empty, nothing is added. If Google starts refusing (token revoked, API not enabled), the worker logs it and tries again once an hour until you fix it. Each entry holds the item's title and links, so see the provider table below.
 
 ## Privacy
 

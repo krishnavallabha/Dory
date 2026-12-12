@@ -118,9 +118,22 @@ def _researched_items(conn):
     return [(dict(r), json.loads(r["research_record"])) for r in rows]
 
 
+def _paused(conn):
+    return conn.execute(
+        "SELECT 1 FROM settings WHERE key = 'calendar_paused_until' AND value > datetime('now')").fetchone() is not None
+
+
+def _pause(conn):
+    # After a refusal the worker would otherwise ask Google again every few seconds.
+    with conn:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES ('calendar_paused_until', datetime('now', '+1 hour')) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+
+
 def run_calendar(conn, send=None, client=None, today=None):
     """Add official dates and ask about the others. Returns how many entries were added."""
-    if not configured():
+    if not configured() or _paused(conn):
         return 0
     if send is None:
         from app import telegram  # here, because telegram imports this module for /calendar
@@ -143,7 +156,8 @@ def run_calendar(conn, send=None, client=None, today=None):
                         token = token or _access_token(client)
                         add_event(item, record, label, day, client, token)
                     except GoogleRefused as error:
-                        log.warning("calendar stopped: %s", error)
+                        log.warning("calendar paused for an hour: %s", error)
+                        _pause(conn)
                         return added
                     except httpx.HTTPError as error:
                         log.warning("calendar entry for item %s failed: %s", item["id"], type(error).__name__)

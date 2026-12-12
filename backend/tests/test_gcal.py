@@ -160,6 +160,11 @@ def test_refusal_stops_the_run(conn, monkeypatch):
     calls, client = failing_google(monkeypatch, 403)
     assert gcal.run_calendar(conn, lambda t: True, client, TODAY) == 0
     assert calls["events"] == 1  # stopped after the first 403
+    gcal.run_calendar(conn, lambda t: True, client, TODAY)
+    assert calls["token"] == 1 and calls["events"] == 1  # paused: the next pass asks nothing
+    conn.execute("UPDATE settings SET value = datetime('now', '-1 second') WHERE key = 'calendar_paused_until'")
+    gcal.run_calendar(conn, lambda t: True, client, TODAY)
+    assert calls["events"] == 2  # tries again after the hour
 
 
 def test_revoked_token_does_not_raise(conn, monkeypatch):
