@@ -31,7 +31,8 @@ HELP = (
     "- what closes this week?\n"
     "- any hackathons coming up this month?\n"
     "- what's new today?\n"
-    "- find my saved python jobs"
+    "- find my saved python jobs\n"
+    "Change a saved song's mood with /mood <item number> <mood>."
 )
 MAX_LINES = 10
 

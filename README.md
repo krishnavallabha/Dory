@@ -89,6 +89,13 @@ skipped, not retried.
 
 Each morning (after the hour in `BRIEFING_HOUR`, default 8, once the worker is running) one short Telegram message lists deadlines closing within a week and new scout finds. A deadline is mentioned when it comes into the week and once more at two days or less; a find is mentioned once. Nothing is sent on a day with nothing new. It is built on your laptop from saved items and sends nothing to the AI providers.
 
+Saved videos that are music get a mood: chill, happy, energetic, focus, sad or
+romantic. The caption, creator and link go to the AI providers, as for sorting.
+When the AI is unsure, the bot asks once; reply `/mood <item number> <mood>`, which
+also changes any song's mood later (or `PUT /api/items/{id}/mood`). YouTube links
+saved without a caption are not tagged yet: their titles come with the YouTube
+connection (task 4.1), which will also put songs into mood playlists.
+
 Questions sent to the Telegram bot (any message without a link, such as "what
 closes this week?") go to the AI providers to be turned into a lookup. The answer
 itself is built from your saved items on your laptop; the items are not sent.

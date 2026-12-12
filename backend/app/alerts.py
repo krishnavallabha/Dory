@@ -51,8 +51,9 @@ def format_alert(item, record, today=None):
     return "\n".join(lines)
 
 
-def run_alerts(conn, send=telegram.send):
+def run_alerts(conn, send=None):
     """Send every alert not sent yet. Returns how many were sent."""
+    send = send or telegram.send  # looked up here: telegram may still be loading when this module is
     sent = 0
     for item, record in db.unalerted(conn):
         if not send(format_alert(item, record)):
